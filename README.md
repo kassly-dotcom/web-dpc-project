@@ -218,7 +218,7 @@ python -m uvicorn web.backend.main:app --reload
 | О1.2. Схема бази даних | [web/migrations/](web/migrations/), [web/compose.yaml](web/compose.yaml) | [SQL-тести](web/tests/check_schema.sql), перевірка обмежень БД та повторного запуску міграцій |
 | О1.3. Контракт API | [web/openapi.yaml](web/openapi.yaml), налаштування лінтера [web/redocly.yaml](web/redocly.yaml) | Перевірка лінтером Redocly CLI - помилок і попереджень немає. Є приклади запитів і відповідей, усі помилки описано як Problem Details |
 | О1.4. Головна операція | - | - |
-| О1.5. Список із курсором | - | - |
+| О1.5. Список із курсором | [web/backend/cycles.py](web/backend/cycles.py), [web/backend/cursor.py](web/backend/cursor.py), [003_cycle_list_index.sql](web/migrations/003_cycle_list_index.sql) | [Тести](web/tests/test_cycles_list.py) на PostgreSQL 17: усі сторінки без дублів і пропусків, вставка між сторінками не зсуває наступну, пошкоджений курсор - 400 |
 | О1.6. Система, перевірка живучості й журнал | - | - |
 | О1.7. Клієнт | - | - |
 
@@ -339,6 +339,50 @@ npx @redocly/cli@2.75.0 lint web/openapi.yaml --config web/redocly.yaml
 ([.redocly.lint-ignore.yaml](web/.redocly.lint-ignore.yaml)),
 бо цей маршрут не має вхідних даних.
 
+##### О1.5. Список із курсором
+
+Реалізовано маршрут `GET /v1/cycles?limit=20&cursor=...`,
+який повертає цикли поточного користувача (`X-User-Id`).
+
+Файли:
+- [cycles.py](web/backend/cycles.py) - маршрут і SQL-запити;
+- [cursor.py](web/backend/cursor.py) - створення та перевірка курсора;
+- [003_cycle_list_index.sql](web/migrations/003_cycle_list_index.sql) - індекс для списку.
+
+Як працює:
+- сортування `created_at DESC, id DESC`, тому за однакового часу порядок визначає `id`;
+- наступна сторінка - рядки після пари з курсора: `(created_at, id) < (:t, :id)`;
+- сервер вибирає `limit + 1` рядків, щоб дізнатися, чи є наступна сторінка;
+- `limit` від 1 до 50 (за замовчуванням 20), інакше - 422;
+- `next_cursor` - непрозорий рядок (base64url від JSON), на останній сторінці - `null`;
+- пошкоджений курсор - 400 з кодом `invalid_cursor`;
+- для запиту створено індекс `(user_id, created_at DESC, id DESC)`.
+
+На відміну від `OFFSET`, нові записи під час гортання не зсувають сторінки.
+
+###### Перевірка
+
+Тести: [test_cycles_list.py](web/tests/test_cycles_list.py),
+[test_cursor.py](web/tests/test_cursor.py).
+
+Перевірено:
+- усі сторінки читаються без дублів і пропусків, зокрема за однакового `created_at`;
+- новий цикл між сторінками не зсуває наступну сторінку;
+- користувач бачить лише свої цикли;
+- пошкоджений курсор - 400, неправильний `limit` - 422, без користувача - 401.
+
+Тести з базою створюють окрему схему `o15_test` за міграціями з `web/migrations/`.
+Запуск (база з О1.2 має працювати):
+
+```bash
+docker compose -f web/compose.yaml -p laundry-web up -d
+```
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@localhost:5434/laundry_web"
+python -m pytest web/tests -q
+```
+
 #### ЛР2. Конкуренція та повторення запитів
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
@@ -453,7 +497,7 @@ npx @redocly/cli@2.75.0 lint web/openapi.yaml --config web/redocly.yaml
 | Учасник | Реалізовані пункти й виконані досліди |
 |---|---|
 | Катерина Сорокіна | Підготовка проєкту, Web О1.1, О1.2 | - |
-| Єлизавета Щирова | Web О1.3 | - |
+| Єлизавета Щирова | Web О1.3, О1.5 | - |
 | Марія Коростильова | - | - |
 | Ангеліна Болібок | - | - |
 
