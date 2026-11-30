@@ -19,18 +19,23 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config, db, middleware, problems, service
+from . import config, cycle_starts, db, metrics, middleware, problems, resource, service, timing
 from .jsonlog import log
+from .workers import WorkerPool
+
+# O1.3: exactly WORKERS workers read the bounded queue of O1.2 and start cycles through O1.4
+pool = WorkerPool(cycle_starts.queue, cycle_starts.STORE, resource.start_cycle, size=config.WORKERS)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await db.open_pool()
-    # TODO (O1.2, O1.3): create the bounded queue and start the worker pool here
-    log("api.started")
+    pool.start()
+    log("api.started", workers=config.WORKERS, queue_capacity=config.QUEUE_CAPACITY)
 
     yield
 
+    await pool.stop()
     # TODO (D1.4): stop accepting, process what was accepted, then stop the workers
     await db.close_pool()
     log("api.stopped")
@@ -47,4 +52,13 @@ app.add_middleware(
 )
 problems.install(app)
 app.include_router(service.router)
-# app.include_router(your_module.router)
+app.include_router(cycle_starts.router)
+
+# O1.5: values of /metrics that only the service knows
+metrics.gauge("queue_length", cycle_starts.queue.qsize)
+metrics.gauge("queue_capacity", lambda: config.QUEUE_CAPACITY)
+metrics.gauge("workers", lambda: pool.running)
+metrics.gauge("processing", lambda: pool.busy)
+metrics.gauge("rejected_429", lambda: cycle_starts.refused)
+metrics.gauge("finished", lambda: dict(pool.finished))
+metrics.gauge("stages_ms", timing.summary)

@@ -1,0 +1,498 @@
+# Контракт сервісу api частини DPC (ЛР1) - «Пральня гуртожитку» (C27).
+# Узгоджено з контрактом Web (web/openapi.yaml): ідентифікатори cycle_id, machine_id, floor_id -
+# ті самі рядки, час - RFC 3339 в UTC, помилки - Problem Details.
+# x-course - позначки для засобу check викладача: receiver, request-state, resource-state.
+# Перевірка: npx @redocly/cli@2.75.0 lint openapi.yaml --config web/redocly.yaml
+openapi: 3.1.0
+info:
+  title: Dormitory Laundry — DPC API
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    Частина DPC виділяє потужність поверху для запуску циклу. Web бронює машину й оплачує цикл,
+    а потім надсилає сюди запит на запуск; без дозволу DPC цикл не переходить у `running`.
+
+    Запит приймається в обмежену чергу (202), його обробляє пул із `WORKERS` обробників:
+    повільний виклик оплати (200-700 мс), потім атомарна перевірка й зміна ресурсу
+    `floor_power`. Стани запиту: `queued -> processing -> done | rejected | failed`.
+
+    Маршрути `/v1` потребують `Authorization: Bearer <API_TOKEN>`.
+servers:
+  - url: http://localhost:8000
+    description: Локальний запуск (docker compose)
+security:
+  - apiToken: []
+tags:
+  - name: service
+    description: Службові маршрути
+  - name: cycle-starts
+    description: Запити на запуск циклу й потужність поверху
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Перевірка працездатності процесу; відповідає швидко навіть із повною чергою
+      tags: [service]
+      security: []
+      responses:
+        "200":
+          description: Процес відповідає
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                  instance:
+                    type: string
+              examples:
+                ok:
+                  value:
+                    status: ok
+                    instance: api
+
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Черга, обробники, відмови й час етапів запиту (О1.5)
+      description: |
+        `latency_ms` - перцентилі часу HTTP-відповіді (вибірка - останні 2000 запитів, крім службових).
+        Це не час виконання запиту: POST відповідає 202 ще до черги й оплати.
+        Час виконання - у `stages_ms`: окремо для кожного інтервалу між позначками
+        `received`, `started`, `finished`, `delivered` за вибіркою з останніх 1000 запитів.
+      tags: [service]
+      security: []
+      responses:
+        "200":
+          description: Метрики
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Metrics"
+
+  /metrics/prom:
+    get:
+      operationId: getMetricsPrometheus
+      summary: Числові метрики у форматі Prometheus (для Grafana)
+      tags: [service]
+      security: []
+      responses:
+        "200":
+          description: Метрики
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /v1/cycle-starts:
+    post:
+      operationId: createCycleStart
+      summary: Прийняти запит на запуск циклу в обмежену чергу
+      description: |
+        Відповідь 202 надсилається до оброблення. Повторний запит із тим самим `cycle_id`
+        не створює нового запиту й повертає наявний (200). Повна черга - 429 з `Retry-After`,
+        запит при цьому не зберігається.
+      x-course: receiver
+      tags: [cycle-starts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CycleStartCreate"
+            examples:
+              normal:
+                value:
+                  cycle_id: "42"
+                  machine_id: "1"
+                  floor_id: "1"
+                  power_w: 2000
+      responses:
+        "200":
+          description: Запит для цього циклу вже існує; повернуто його стан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleStart"
+        "202":
+          description: Прийнято в чергу
+          headers:
+            Location:
+              description: Адреса стану запиту
+              schema:
+                type: string
+              example: /v1/cycle-starts/17
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleStart"
+              examples:
+                queued:
+                  value:
+                    id: "17"
+                    cycle_id: "42"
+                    machine_id: "1"
+                    floor_id: "1"
+                    power_w: 2000
+                    state: queued
+                    reason: null
+                    received_at: "2026-11-30T19:00:00.120Z"
+                    finished_at: null
+                    timing:
+                      queue_wait_ms: null
+                      processing_ms: null
+                      delivery_wait_ms: null
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/cycle-starts/{id}:
+    get:
+      operationId: getCycleStart
+      summary: Стан запиту на запуск циклу
+      description: |
+        Перший GET, який повертає кінцевий стан, - це видача результату: у цей момент
+        фіксується `delivery_wait_ms`. Повторні GET позначку не змінюють.
+      x-course: request-state
+      tags: [cycle-starts]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Стан запиту
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CycleStart"
+              examples:
+                done:
+                  value:
+                    id: "17"
+                    cycle_id: "42"
+                    machine_id: "1"
+                    floor_id: "1"
+                    power_w: 2000
+                    state: done
+                    reason: null
+                    received_at: "2026-11-30T19:00:00.120Z"
+                    finished_at: "2026-11-30T19:00:00.640Z"
+                    timing:
+                      queue_wait_ms: 6.2
+                      processing_ms: 512.8
+                      delivery_wait_ms: 140.3
+                rejected:
+                  value:
+                    id: "18"
+                    cycle_id: "43"
+                    machine_id: "2"
+                    floor_id: "1"
+                    power_w: 2000
+                    state: rejected
+                    reason: floor 1 power limit exceeded
+                    received_at: "2026-11-30T19:00:01.010Z"
+                    finished_at: "2026-11-30T19:00:01.420Z"
+                    timing:
+                      queue_wait_ms: 3.1
+                      processing_ms: 404.6
+                      delivery_wait_ms: 95.0
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/floor-power/{id}:
+    get:
+      operationId: getFloorPower
+      summary: Потужність поверху. Інваріант - used_w не більше за limit_w
+      x-course: resource-state
+      tags: [cycle-starts]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Стан ресурсу
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPower"
+              examples:
+                floor1:
+                  value:
+                    floor_id: "1"
+                    limit_w: 10000
+                    used_w: 6000
+                    free_w: 4000
+                    invariant_ok: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    apiToken:
+      type: http
+      scheme: bearer
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[1-9][0-9]{0,17}$"
+      example: "1"
+
+  schemas:
+    CycleStartCreate:
+      type: object
+      additionalProperties: false
+      required: [cycle_id, machine_id, floor_id, power_w]
+      properties:
+        cycle_id:
+          type: string
+          pattern: "^[1-9][0-9]{0,17}$"
+          description: Ідентифікатор циклу з частини Web; ключ предметного ефекту
+        machine_id:
+          type: string
+          pattern: "^[1-9][0-9]{0,17}$"
+        floor_id:
+          type: string
+          pattern: "^[1-9][0-9]{0,17}$"
+        power_w:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          description: Потужність машини, Вт
+
+    CycleStartState:
+      type: string
+      enum: [queued, processing, done, rejected, failed]
+      description: |
+        `done` - потужність виділено; `rejected` - не вистачає потужності поверху (предметне правило);
+        `failed` - помилка оброблення (наприклад, збій оплати).
+
+    CycleStart:
+      type: object
+      required: [id, cycle_id, machine_id, floor_id, power_w, state, reason, received_at, finished_at, timing]
+      properties:
+        id:
+          type: string
+        cycle_id:
+          type: string
+        machine_id:
+          type: string
+        floor_id:
+          type: string
+        power_w:
+          type: integer
+        state:
+          $ref: "#/components/schemas/CycleStartState"
+        reason:
+          type: [string, "null"]
+        received_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+        timing:
+          type: object
+          description: Інтервали монотонного годинника, мс (null - етап ще не завершено)
+          required: [queue_wait_ms, processing_ms, delivery_wait_ms]
+          properties:
+            queue_wait_ms:
+              type: [number, "null"]
+              description: received -> started
+            processing_ms:
+              type: [number, "null"]
+              description: started -> finished
+            delivery_wait_ms:
+              type: [number, "null"]
+              description: finished -> перший GET кінцевого стану
+
+    FloorPower:
+      type: object
+      required: [floor_id, limit_w, used_w, free_w, invariant_ok]
+      properties:
+        floor_id:
+          type: string
+        limit_w:
+          type: integer
+        used_w:
+          type: integer
+        free_w:
+          type: integer
+        invariant_ok:
+          type: boolean
+
+    Percentiles:
+      type: object
+      required: [interval, count, p50, p95, p99]
+      properties:
+        interval:
+          type: string
+          examples: ["received -> started"]
+        count:
+          type: integer
+        p50:
+          type: [number, "null"]
+        p95:
+          type: [number, "null"]
+        p99:
+          type: [number, "null"]
+
+    Metrics:
+      type: object
+      properties:
+        uptime_s:
+          type: number
+        latency_ms:
+          type: object
+          description: Час HTTP-відповіді (не час виконання запиту)
+          properties:
+            p50:
+              type: [number, "null"]
+            p95:
+              type: [number, "null"]
+            p99:
+              type: [number, "null"]
+        in_flight:
+          type: integer
+          description: HTTP-запити, що зараз обробляються
+        responses:
+          type: object
+          additionalProperties:
+            type: integer
+        queue_length:
+          type: integer
+        queue_capacity:
+          type: integer
+        workers:
+          type: integer
+        processing:
+          type: integer
+          description: Запити на запуск, які зараз в обробці
+        rejected_429:
+          type: integer
+          description: Запити, відхилені через повну чергу
+        finished:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Кінцеві стани з моменту запуску процесу
+        stages_ms:
+          type: object
+          properties:
+            sample:
+              type: string
+            order_errors:
+              type: integer
+            queue_wait_ms:
+              $ref: "#/components/schemas/Percentiles"
+            processing_ms:
+              $ref: "#/components/schemas/Percentiles"
+            delivery_wait_ms:
+              $ref: "#/components/schemas/Percentiles"
+            service_ms:
+              $ref: "#/components/schemas/Percentiles"
+
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457)
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+  responses:
+    BadRequest:
+      description: Некоректні дані запиту; нічого не прийнято
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            invalid:
+              value:
+                type: https://example.edu/problems/invalid-request
+                title: Invalid request
+                status: 400
+                instance: /v1/cycle-starts
+                errors:
+                  - field: body.power_w
+                    message: Input should be greater than 0
+    Unauthorized:
+      description: Потрібен токен API
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Не знайдено (запиту або поверху)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            floor:
+              value:
+                type: https://example.edu/problems/floor-not-found
+                title: Floor not found
+                status: 404
+                detail: Floor 99 is unknown
+                instance: /v1/cycle-starts
+    TooManyRequests:
+      description: Черга заповнена; запит не прийнято, повторіть пізніше
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          example: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            full:
+              value:
+                type: https://example.edu/problems/queue-full
+                title: Queue is full
+                status: 429
+                detail: Try again later
+                instance: /v1/cycle-starts
