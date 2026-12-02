@@ -15,6 +15,7 @@ runs/
 
 # Local environments and dependencies
 .venv/
+.venv-py39-backup/
 venv/
 node_modules/
 

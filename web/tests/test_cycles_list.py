@@ -5,7 +5,7 @@
   $env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@localhost:5434/laundry_web"
 Без змінної тести пропускаються.
 
-Тести створюють окрему схему o15_test за міграціями з web/migrations/
+Тести створюють окрему схему laundry_test за міграціями з web/migrations/
 і додають власні тестові дані, тому робочі дані не змінюються.
 """
 
@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(not TEST_DB, reason="TEST_DATABASE_URL is not se
 
 if TEST_DB:
     sep = "&" if "?" in TEST_DB else "?"
-    os.environ["DATABASE_URL"] = f"{TEST_DB}{sep}options=-csearch_path%3Do15_test"
+    os.environ["DATABASE_URL"] = f"{TEST_DB}{sep}options=-csearch_path%3Dlaundry_test"
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 # Схему беремо зі справжніх міграцій О1.2 (+ індекс О1.5), а не пишемо вручну.
@@ -41,8 +41,8 @@ def db():
     from web.backend.db import engine
 
     with engine.begin() as conn:
-        conn.exec_driver_sql("DROP SCHEMA IF EXISTS o15_test CASCADE; CREATE SCHEMA o15_test")
-        conn.exec_driver_sql("SET search_path TO o15_test")
+        conn.exec_driver_sql("DROP SCHEMA IF EXISTS laundry_test CASCADE; CREATE SCHEMA laundry_test")
+        conn.exec_driver_sql("SET search_path TO laundry_test")
         for name in SCHEMA_FILES:
             conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
         conn.exec_driver_sql(TEST_DATA)
