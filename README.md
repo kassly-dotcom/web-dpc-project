@@ -365,10 +365,11 @@ npx @redocly/cli@2.75.0 lint web/openapi.yaml --config web/redocly.yaml
 Помилки:
 - `401` - користувач не авторизований або не знайдений;
 - `404` - машину не знайдено;
-- `409` - машина зайнята, несправна або тип машини не відповідає програмі;
+- `409` - машина зайнята (`machine_busy`), поза обслуговуванням (`machine_out_of_service`)
+  або тип машини не відповідає програмі (`program_machine_mismatch`);
 - `422` - некоректні дані запиту або зайві поля.
 
-###### **Перевірка**
+###### Перевірка
 
 Тести: [test_cycles_create.py](web/tests/test_cycles_create.py).
 
@@ -388,10 +389,21 @@ npx @redocly/cli@2.75.0 lint web/openapi.yaml --config web/redocly.yaml
 
 ```bash
 docker compose -f web/compose.yaml -p laundry-web up -d
+```
 
-Для macOS та Linux :
+Windows (PowerShell):
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@localhost:5434/laundry_web"
+python -m pytest web/tests -q
+```
+
+macOS / Linux:
+
+```bash
 export TEST_DATABASE_URL="postgresql+psycopg://app:app@localhost:5434/laundry_web"
 python -m pytest web/tests -q
+```
 
 ##### О1.5. Список із курсором
 

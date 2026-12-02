@@ -602,7 +602,7 @@ components:
                 code: cycle_not_found
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
     MachineBusy:
-      description: Машина недоступна (ресурсу не вистачає); нового бронювання немає
+      description: Машину не можна забронювати (зайнята, поза обслуговуванням або програма не підходить до типу); нового бронювання немає
       content:
         application/problem+json:
           schema:
@@ -625,4 +625,13 @@ components:
                 status: 409
                 detail: Machine 3 is out of service
                 code: machine_out_of_service
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+            programMismatch:
+              summary: Програма не підходить до типу машини
+              value:
+                type: https://laundry.example.test/problems/program-machine-mismatch
+                title: Program does not match machine
+                status: 409
+                detail: Program standard_dry cannot be used with washer
+                code: program_machine_mismatch
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f

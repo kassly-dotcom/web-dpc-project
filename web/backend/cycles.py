@@ -1,18 +1,20 @@
-"""О1.5. GET /v1/cycles — список циклів поточного користувача з курсорною пагінацією.
+"""Цикли: О1.4 POST /v1/cycles (бронювання) і О1.5 GET /v1/cycles (список із курсором).
 
-Порядок повний: created_at DESC, id DESC. Наступна сторінка — рядки строго ПІСЛЯ
+О1.5. Порядок повний: created_at DESC, id DESC. Наступна сторінка — рядки строго ПІСЛЯ
 пари (created_at, id) з курсора (порівняння пар у SQL). Вибираємо limit + 1 рядків:
 зайвий лише показує, що є наступна сторінка; курсор будуємо за ОСТАННІМ ПОВЕРНЕНИМ.
 Індекс під цей запит: (user_id, created_at DESC, id DESC) — міграція 003_cycle_list_index.sql.
+
+О1.4. Бронювання — одна транзакція: машина блокується SELECT ... FOR UPDATE, перевіряються
+стан машини, тип і активні цикли, створюється цикл held на 10 хв, машина стає reserved.
+Відповідь надсилається лише після COMMIT.
 """
 
 from datetime import datetime
 from typing import Annotated, Literal
 
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
-from fastapi import Response
-
-from fastapi import APIRouter, Depends, Query
 from sqlalchemy import Connection
 from sqlalchemy.exc import DataError, IntegrityError
 
@@ -22,12 +24,6 @@ from .db import get_connection
 from .problems import ProblemError
 
 router = APIRouter(prefix="/v1/cycles", tags=["cycles"])
-
-class CycleCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    machine_id: str = Field(min_length=1, max_length=64)
-    program: Literal["standard_wash", "standard_dry"]
 
 MAX_LIMIT = 50
 DEFAULT_LIMIT = 20
@@ -111,10 +107,25 @@ def list_cycles(
     return {"items": [_cycle_json(r) for r in page], "next_cursor": next_cursor}
 
 
+# О1.4. Навчальні параметри програм (модель О1.1, розд. 9.3).
 PROGRAMS = {
-    "standard_wash": {"duration_min": 60, "price_kopecks": 5000},
-    "standard_dry": {"duration_min": 45, "price_kopecks": 4000},
+    "standard_wash": {"kind": "washer", "duration_min": 60, "price_kopecks": 5000},
+    "standard_dry": {"kind": "dryer", "duration_min": 45, "price_kopecks": 4000},
 }
+
+
+class CycleCreate(BaseModel):
+    """Тіло POST /v1/cycles за контрактом: зайві поля заборонено (422)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    machine_id: str = Field(min_length=1, max_length=64)
+    program: Literal["standard_wash", "standard_dry"]
+
+
+def _busy(machine_id: str) -> ProblemError:
+    return ProblemError(409, "machine_busy", "Machine is busy",
+                        f"Machine {machine_id} already has an active cycle")
 
 
 @router.post("", status_code=201)
@@ -127,8 +138,7 @@ def create_cycle(
     program = PROGRAMS[body.program]
 
     try:
-        # Блокируем машину, чтобы два запроса
-        # не могли одновременно её забронировать.
+        # Блокуємо рядок машини: другий запит на ту саму машину чекатиме тут до кінця транзакції.
         machine = conn.exec_driver_sql(
             """
             SELECT id, status, kind
@@ -140,37 +150,18 @@ def create_cycle(
         ).first()
 
         if machine is None:
-            conn.rollback()
-            raise ProblemError(
-                404, "machine_not_found",
-                "Machine not found",
-                f"Machine {body.machine_id} does not exist",
-            )
+            raise ProblemError(404, "machine_not_found", "Machine not found",
+                               f"Machine {body.machine_id} does not exist")
 
         if machine.status == "out_of_service":
-            conn.rollback()
-            raise ProblemError(
-                409, "machine_out_of_service",
-                "Machine is out of service",
-                f"Machine {body.machine_id} is out of service",
-            )
+            raise ProblemError(409, "machine_out_of_service", "Machine is out of service",
+                               f"Machine {body.machine_id} is out of service")
 
-        expected_kind = (
-            "washer" if body.program == "standard_wash" else "dryer"
-        )
+        if machine.kind != program["kind"]:
+            raise ProblemError(409, "program_machine_mismatch", "Program does not match machine",
+                               f"Program {body.program} cannot be used with {machine.kind}")
 
-        if machine.kind != expected_kind:
-            conn.rollback()
-            raise ProblemError(
-                409,
-                "program_machine_mismatch",
-                "Program does not match machine",
-                f"Program {body.program} cannot be used with {machine.kind}",
-            )
-
-
-
-
+        # Прострочені бронювання цієї машини переводимо в expired.
         conn.exec_driver_sql(
             """
             UPDATE cycle
@@ -182,70 +173,41 @@ def create_cycle(
             {"machine_id": machine.id},
         )
 
-        # Освобождаем машину, если активных циклов больше нет.
+        # Якщо активних циклів більше немає, машина знову доступна.
         conn.exec_driver_sql(
-             """
+            """
             UPDATE machine
-             SET status = 'available'
-             WHERE id = %(machine_id)s
+            SET status = 'available'
+            WHERE id = %(machine_id)s
               AND status = 'reserved'
               AND NOT EXISTS (
-                SELECT 1
-                FROM cycle
-                WHERE machine_id = %(machine_id)s
-                AND status IN ('held', 'running')
-            )
-         """,
-          {"machine_id": machine.id},
+                  SELECT 1 FROM cycle
+                  WHERE machine_id = %(machine_id)s AND status IN ('held', 'running')
+              )
+            """,
+            {"machine_id": machine.id},
         )
 
-
+        # Інваріант: не більше одного активного циклу (held або running) на машину.
         active = conn.exec_driver_sql(
             """
-            SELECT id
-            FROM cycle
-            WHERE machine_id = %(machine_id)s
-              AND status IN ('held', 'running')
+            SELECT id FROM cycle
+            WHERE machine_id = %(machine_id)s AND status IN ('held', 'running')
             LIMIT 1
             """,
             {"machine_id": machine.id},
         ).first()
-
         if active is not None:
-            conn.rollback()
-            raise ProblemError(
-                409, "machine_busy",
-                "Machine is busy",
-                f"Machine {body.machine_id} already has an active cycle",
-            )
+            raise _busy(body.machine_id)
 
-        # Создаём бронирование на 10 минут.
+        # Бронювання на 10 хвилин.
         row = conn.exec_driver_sql(
             """
-            INSERT INTO cycle (
-                user_id,
-                machine_id,
-                program,
-                duration_min,
-                status,
-                version,
-                price_kopecks,
-                created_at,
-                expires_at
-            )
-            VALUES (
-                %(user_id)s::bigint,
-                %(machine_id)s,
-                %(program)s,
-                %(duration_min)s,
-                'held',
-                1,
-                %(price_kopecks)s,
-                now(),
-                now() + interval '10 minutes'
-            )
-            RETURNING id, machine_id, program, duration_min,
-                      status, version, price_kopecks,
+            INSERT INTO cycle (user_id, machine_id, program, duration_min, status, version,
+                               price_kopecks, created_at, expires_at)
+            VALUES (%(user_id)s::bigint, %(machine_id)s, %(program)s, %(duration_min)s, 'held', 1,
+                    %(price_kopecks)s, now(), now() + interval '10 minutes')
+            RETURNING id, machine_id, program, duration_min, status, version, price_kopecks,
                       created_at, expires_at, started_at, finished_at
             """,
             {
@@ -257,26 +219,18 @@ def create_cycle(
             },
         ).first()
 
-        # Состояние машины меняется в той же транзакции.
+        # Стан машини змінюється в тій самій транзакції.
         conn.exec_driver_sql(
-            """
-            UPDATE machine
-            SET status = 'reserved'
-            WHERE id = %(machine_id)s
-            """,
+            "UPDATE machine SET status = 'reserved' WHERE id = %(machine_id)s",
             {"machine_id": machine.id},
         )
 
-        # Сохраняем изменения до отправки ответа.
-        conn.commit()
+        conn.commit()  # фіксуємо до відповіді клієнту
 
     except IntegrityError as exc:
+        # Запасний захист: унікальний індекс uq_machine_active_cycle (О1.2).
         conn.rollback()
-        raise ProblemError(
-            409, "machine_busy",
-            "Machine is busy",
-            f"Machine {body.machine_id} already has an active cycle",
-        ) from exc
+        raise _busy(body.machine_id) from exc
 
     except Exception:
         if conn.in_transaction():
@@ -284,5 +238,4 @@ def create_cycle(
         raise
 
     response.headers["Location"] = f"/v1/cycles/{row.id}"
-
     return _cycle_json(row)
