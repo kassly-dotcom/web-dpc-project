@@ -144,7 +144,10 @@ Web переводить цикл у стан running.
 | tools/ | Допоміжні інструменти |
 | web/openapi.yaml | Контракт Web API (OpenAPI 3.1) |
 | web/backend/ | Серверна частина Web |
-| web/frontend/ | Інтерфейс користувача Web |
+| web/frontend/ | Клієнт Web (О1.7): вебсторінка, окрема від Compose |
+| web/nginx/nginx.conf | Балансувальник least_conn перед app-a і app-b (О1.6) |
+| web/Dockerfile | Образ Web-сервера для обох екземплярів (О1.6) |
+| web/compose.yaml | Запуск Web-частини: nginx, app-a, app-b, postgres, migrate |
 | web/migrations/ | Міграції Web |
 | web/tests/ | Тести Web |
 | web/requirements.txt | Залежності Web |
@@ -184,7 +187,31 @@ source .venv/bin/activate
 python -m pip install -r web/requirements.txt
 ```
 
-### Запуск Web-сервера
+### Запуск системи однією командою (О1.6)
+
+Потрібні Docker 24+ і Docker Compose v2, близько 1 ГБ вільної пам'яті,
+вільні порти 8080 (nginx) і 5434 (PostgreSQL для тестів).
+
+```bash
+docker compose -f web/compose.yaml -p laundry-web up -d --build
+```
+
+Команда збирає образ сервера, запускає PostgreSQL, застосовує міграції
+`web/migrations/NNN_name.sql` по порядку (сервіс `migrate`), стартує два екземпляри
+сервера `app-a`, `app-b` і nginx. Система доступна лише через nginx:
+http://localhost:8080 (порт змінюється параметром `WEB_PORT`).
+
+| Параметр | Типове значення | Призначення |
+|---|---|---|
+| `WEB_PORT` | `8080` | Порт nginx на комп'ютері |
+| `CORS_ORIGINS` | `http://localhost:8083,http://127.0.0.1:8083` | Походження, з якого дозволено запити клієнта |
+
+Зупинка: `docker compose -f web/compose.yaml -p laundry-web down`
+(з `-v` - разом із даними бази).
+
+Запуск клієнта - див. [О1.7](#о17-клієнт).
+
+### Запуск Web-сервера без Docker (для розробки)
 
 Спочатку потрібно запустити базу даних (див. О1.2):
 
@@ -202,9 +229,8 @@ python -m uvicorn web.backend.main:app --reload
 
 ### Адреси сервера
 
-- API: http://localhost:8000
-- Swagger UI: http://localhost:8000/docs
-- Health: http://localhost:8000/health
+- Через nginx (Docker): http://localhost:8080, перевірка - http://localhost:8080/health
+- Без Docker (uvicorn): http://localhost:8000, Swagger UI - http://localhost:8000/docs
 
 ## 6. Лабораторні роботи
 
@@ -219,8 +245,8 @@ python -m uvicorn web.backend.main:app --reload
 | О1.3. Контракт API | [web/openapi.yaml](web/openapi.yaml), налаштування лінтера [web/redocly.yaml](web/redocly.yaml) | Перевірка лінтером Redocly CLI - помилок і попереджень немає. Є приклади запитів і відповідей, усі помилки описано як Problem Details |
 | О1.4. Головна операція | [web/backend/cycles.py](web/backend/cycles.py) | [Тести](web/tests/test_cycles_create.py): успішне бронювання, зайнята машина, невідповідність типу машини, невідома машина, некоректна програма, зайві поля, машина поза обслуговуванням та конкурентні запити |
 | О1.5. Список із курсором | [web/backend/cycles.py](web/backend/cycles.py), [web/backend/cursor.py](web/backend/cursor.py), [003_cycle_list_index.sql](web/migrations/003_cycle_list_index.sql) | [Тести](web/tests/test_cycles_list.py) на PostgreSQL 17: усі сторінки без дублів і пропусків, вставка між сторінками не зсуває наступну, пошкоджений курсор - 400 |
-| О1.6. Система, перевірка живучості й журнал | - | - |
-| О1.7. Клієнт | - | - |
+| О1.6. Система, перевірка живучості й журнал | [web/compose.yaml](web/compose.yaml), [web/nginx/nginx.conf](web/nginx/nginx.conf), [web/Dockerfile](web/Dockerfile), [middleware.py](web/backend/middleware.py), [jsonlog.py](web/backend/jsonlog.py) | [Тести](web/tests/test_service.py): `/health` з назвою екземпляра без бази, `X-Request-ID` у кожній відповіді й у тілі Problem, поля рядка журналу, шаблон маршруту, відсутність токенів у журналі. Ручна перевірка балансування й відмови екземпляра - розділ О1.6 |
+| О1.7. Клієнт | [web/frontend/](web/frontend/) | [Тести клієнта](web/frontend/tests/api.test.mjs): тіло й заголовки бронювання, ігнорування невідомих полів, Problem Details, читання всіх сторінок. [Тести маршрутів](web/tests/test_client_routes.py) `GET /v1/machines`, `GET /v1/cycles/{id}`. Сценарій у браузері - розділ О1.7 |
 
 
 ##### О1.1. Модель предметної області
@@ -449,6 +475,189 @@ $env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@localhost:5434/laundry_we
 python -m pytest web/tests -q
 ```
 
+##### О1.6. Система, перевірка живучості й журнал
+
+Система ЛР1 запускається однією командою (див. розділ 5):
+
+```bash
+docker compose -f web/compose.yaml -p laundry-web up -d --build
+```
+
+```mermaid
+flowchart LR
+    C[Клієнт О1.7<br/>localhost:8083] -->|HTTP :8080| N[nginx<br/>least_conn]
+    N --> A[app-a]
+    N --> B[app-b]
+    A --> P[(PostgreSQL)]
+    B --> P
+    M[migrate] -->|NNN_name.sql| P
+```
+
+Файли:
+- [web/compose.yaml](web/compose.yaml) - сервіси `postgres`, `migrate`, `app-a`, `app-b`, `nginx`;
+- [web/Dockerfile](web/Dockerfile) - один образ для обох екземплярів, відрізняються змінною `INSTANCE`;
+- [web/nginx/nginx.conf](web/nginx/nginx.conf) - балансувальник;
+- [web/backend/middleware.py](web/backend/middleware.py) - `X-Request-ID` і рядок журналу на кожен запит;
+- [web/backend/jsonlog.py](web/backend/jsonlog.py) - запис журналу JSON у stdout.
+
+Як працює:
+- nginx розподіляє запити між `app-a` і `app-b` за правилом `least_conn`
+  (до екземпляра з меншою кількістю активних з'єднань);
+- екземпляри не зберігають стану в пам'яті - усе в PostgreSQL, тому запит може обробити будь-який;
+- екземпляри стартують лише після успішних міграцій
+  (`depends_on: condition: service_completed_successfully`), nginx - після того,
+  як обидва екземпляри відповіли на `/health`;
+- назовні відкрито лише nginx (`127.0.0.1:8080`); екземпляри доступні тільки в мережі Compose;
+- якщо екземпляр не відповідає, nginx передає безпечний запит іншому
+  (`proxy_next_upstream error timeout`); POST повторно не надсилається, бо до ЛР2
+  немає ключа ідемпотентності.
+
+`GET /health` - перевірка живучості процесу без звернення до бази:
+
+```json
+{"status": "ok", "instance": "app-a"}
+```
+
+**X-Request-ID.** Кожна відповідь має заголовок `X-Request-ID`. Якщо клієнт його передав
+(безпечний формат, до 128 символів), nginx і сервер залишають його, інакше nginx генерує
+власний. Той самий ідентифікатор записується в журнал nginx, у журнал екземпляра
+та в поле `request_id` тіла Problem Details, тож будь-яку помилку в клієнті можна знайти
+в журналі. Додатково відповідь має заголовок `X-Instance` з назвою екземпляра.
+
+**Журнал.** Кожен запит дає один рядок JSON у stdout екземпляра:
+
+```json
+{"time": "2026-12-05T10:43:59.219Z", "instance": "app-b", "event": "http.request", "request_id": "demo-trace-1", "method": "GET", "route": "/v1/cycles/{cycle_id}", "status": 404, "duration_ms": 10.4}
+```
+
+- `route` - шаблон маршруту (`/v1/cycles/{cycle_id}`), а не конкретна адреса;
+- `duration_ms` - час обробки запиту екземпляром;
+- заголовки, тіло й рядок запиту (query) не журналюються, тому паролі, токени
+  й cookie в журнал не потрапляють;
+- стандартний access log uvicorn вимкнено (`--no-access-log`), щоб не дублювати рядки;
+- nginx пише власний рядок JSON із тим самим `request_id` і полем `upstream` -
+  видно, який екземпляр обробив запит.
+
+###### Перевірка
+
+Автоматичні тести [test_service.py](web/tests/test_service.py) не потребують бази:
+
+```bash
+python -m pytest web/tests/test_service.py -q
+```
+
+Перевірено: `/health` повертає назву екземпляра й не звертається до бази;
+`X-Request-ID` є в успішній відповіді й у помилці; переданий ідентифікатор зберігається,
+небезпечний - замінюється на UUID; той самий `request_id` у тілі Problem;
+поля рядка журналу; шаблон маршруту замість адреси; рядки `Authorization`, `Cookie`
+і `?token=` не потрапляють у журнал; CORS дозволяє лише походження клієнта.
+
+Ручна перевірка після запуску системи:
+
+```bash
+# 1. Балансування: відповіді чергуються між app-a і app-b
+for i in 1 2 3 4 5 6; do curl -s localhost:8080/health; echo; done
+
+# 2. Наскрізний request_id: той самий id у відповіді, у журналі nginx і екземпляра
+curl -si localhost:8080/v1/cycles/5 -H "X-User-Id: 1" -H "X-Request-ID: demo-trace-1"
+docker compose -f web/compose.yaml -p laundry-web logs | grep demo-trace-1
+
+# 3. Відмова екземпляра: система продовжує відповідати через другий
+docker compose -f web/compose.yaml -p laundry-web stop app-a
+for i in 1 2 3 4; do curl -s localhost:8080/health; echo; done
+docker compose -f web/compose.yaml -p laundry-web start app-a
+```
+
+Результат перевірки (5.12.2026): шість запитів `/health` розподілилися порівну
+(`app-a`, `app-b`, `app-a`, ...); запит `demo-trace-1` має однаковий `request_id` у відповіді,
+у рядку nginx (`"upstream": "...:8000"`) і в рядку `app-b`; після зупинки `app-a`
+усі чотири запити - `200` від `app-b`; у журналах немає переданого токена.
+
+##### О1.7. Клієнт
+
+Клієнт - окрема вебсторінка ([web/frontend/](web/frontend/)), написана на JavaScript
+без фреймворків (сервер - Python, тобто виконано й Д1.2). Він не входить у Compose
+і звертається до системи лише через адресу nginx.
+
+Файли:
+- [api.js](web/frontend/api.js) - звернення до API за контрактом, без роботи з інтерфейсом;
+- [app.js](web/frontend/app.js) - інтерфейс: машини, бронювання, результат, помилки, список;
+- [index.html](web/frontend/index.html), [style.css](web/frontend/style.css) - сторінка;
+- [tests/api.test.mjs](web/frontend/tests/api.test.mjs) - тести клієнтського модуля.
+
+Запуск (система з О1.6 має працювати):
+
+```bash
+python -m http.server 8083 --bind 127.0.0.1 --directory web/frontend
+```
+
+і відкрити http://localhost:8083. Адресу системи (типово `http://localhost:8080`)
+і користувача (`X-User-Id`: 1, 2 - студенти, 3 - комендант) можна змінити на сторінці.
+
+Основний сценарій:
+1. «Перевірити /health» - відповідь і назва екземпляра, що її обробив.
+2. «Машини поверху» - `GET /v1/machines`, стан кожної машини.
+3. «Забронювати» - головна операція `POST /v1/cycles`; програма обирається за типом
+   машини (`washer` → `standard_wash`, `dryer` → `standard_dry`).
+4. Результат: номер циклу, стан, вартість, `Location`, строк дії бронювання
+   (10 хв, показано в зоні гуртожитку Europe/Kyiv), екземпляр і `request_id`.
+5. «Мої цикли» - читаються **всі сторінки** `GET /v1/cycles`: клієнт передає
+   `next_cursor` у наступний запит із тим самим `limit`, доки курсор не стане `null`.
+
+![Клієнт після бронювання й читання списку по 2 записи](docs/web/client-lr1.png)
+
+**Помилки у форматі Problem Details.** Клієнт показує `status`, `title`, `code`, `detail`,
+`type`, `request_id` і перелік полів `errors` (для 422), а зрозуміле повідомлення обирає
+за машинним кодом `code`, а не за текстом `detail`. Відповідь не у форматі Problem
+(напр., `502` від nginx) і недоступність сервера також показуються як помилки.
+Для демонстрації на сторінці є:
+- повторне бронювання зайнятої машини - `409 machine_busy`;
+- сушіння на пральній машині - `409 program_machine_mismatch`;
+- машина `99` - `404 machine_not_found`;
+- програма `turbo_wash` - `422 validation_error` з полем `body.program`;
+- «Надіслати пошкоджений JSON» - `400 malformed_json`;
+- користувач «без користувача» - `401 unauthorized`.
+
+**Невідомі поля.** Клієнт бере з відповіді лише поля контракту (`pickCycle`,
+`pickMachine` в [api.js](web/frontend/api.js)), тому нове поле у відповіді сервера
+не порушує його роботу.
+
+**CORS.** Сторінка відкривається з іншого походження (`localhost:8083`), тому сервер
+дозволяє запити лише з переліку `CORS_ORIGINS` (без `*`) і відкриває клієнту заголовки
+`Location`, `X-Request-ID`, `X-Instance`. Повний захист браузерних запитів - пункт О3.3.
+
+Для клієнта реалізовано маршрути, які вже були описані в контракті О1.3:
+`GET /v1/machines` ([machines.py](web/backend/machines.py)) і `GET /v1/cycles/{cycle_id}`
+([cycles.py](web/backend/cycles.py)); чужий цикл повертає такий самий 404, як неіснуючий.
+Також час у відповідях тепер завжди переводиться в UTC (як у контракті), незалежно
+від часового поясу сесії PostgreSQL.
+
+###### Перевірка
+
+Тести клієнтського модуля (Node.js 18+, без браузера й сервера - `fetch` підміняється):
+
+```bash
+node --test web/frontend/tests/api.test.mjs
+```
+
+Перевірено: бронювання надсилає `X-User-Id` і тіло за контрактом; невідоме додаткове поле
+відповіді ігнорується; із Problem Details доступні `status`, `code`, `request_id`;
+`502` не у форматі Problem і недоступний сервер обробляються; список читається на всіх
+сторінках за `next_cursor` (5 записів по 2 - три запити, перший без курсора);
+повторений курсор не зациклює клієнта. Результат: 7 тестів пройдено.
+
+Маршрути для клієнта - [test_client_routes.py](web/tests/test_client_routes.py)
+(потрібна база, як для тестів О1.4):
+
+```bash
+python -m pytest web/tests -q
+```
+
+Сценарій у браузері через nginx (5.12.2026): бронювання машини 3 - `201`,
+повторне бронювання - `409 machine_busy`, `turbo_wash` - `422` з полем `body.program`,
+пошкоджений JSON - `400 malformed_json`; після трьох бронювань список із `limit=2`
+прочитано за 2 сторінки, показано 3 цикли без дублів.
+
 #### ЛР2. Конкуренція та повторення запитів
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
@@ -564,7 +773,7 @@ python -m pytest web/tests -q
 |---|---|
 | Катерина Сорокіна | Підготовка проєкту, Web О1.1, О1.2 | - |
 | Єлизавета Щирова | Web О1.3, О1.5 | - |
-| Марія Коростильова | - | - |
+| Марія Коростильова | Web О1.6, О1.7 (і Д1.2: клієнт на JavaScript) | - |
 | Ангеліна Болібок | - | - |
 
 ### Використані бібліотеки
@@ -580,3 +789,5 @@ python -m pytest web/tests -q
 | SQLAlchemy, psycopg 3 | Підключення до PostgreSQL і SQL-запити | `web/backend/db.py` |
 | pytest, httpx | Автоматичні тести маршрутів | `web/tests/` |
 | Redocly CLI | Перевірка контракту OpenAPI лінтером | `web/openapi.yaml` |
+| nginx | Балансувальник least_conn перед двома екземплярами | `web/nginx/nginx.conf` |
+| Node.js (`node:test`) | Тести клієнта без браузера | `web/frontend/tests/` |
