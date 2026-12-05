@@ -1,4 +1,5 @@
-"""Цикли: О1.4 POST /v1/cycles (бронювання) і О1.5 GET /v1/cycles (список із курсором).
+"""Цикли: О1.4 POST /v1/cycles (бронювання), О1.5 GET /v1/cycles (список із курсором)
+і GET /v1/cycles/{cycle_id} (стан одного циклу для клієнта О1.7).
 
 О1.5. Порядок повний: created_at DESC, id DESC. Наступна сторінка — рядки строго ПІСЛЯ
 пари (created_at, id) з курсора (порівняння пар у SQL). Вибираємо limit + 1 рядків:
@@ -10,10 +11,10 @@
 Відповідь надсилається лише після COMMIT.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection
 from sqlalchemy.exc import DataError, IntegrityError
@@ -52,7 +53,8 @@ NEXT_PAGE_SQL = f"""
 def _iso(value: datetime | None) -> str | None:
     if value is None:
         return None
-    return value.isoformat().replace("+00:00", "Z")
+    # Контракт О1.3: час у UTC незалежно від часового поясу сесії бази.
+    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _cycle_json(row) -> dict:
@@ -238,4 +240,27 @@ def create_cycle(
         raise
 
     response.headers["Location"] = f"/v1/cycles/{row.id}"
+    return _cycle_json(row)
+
+
+@router.get("/{cycle_id}")
+def get_cycle(
+    cycle_id: Annotated[str, Path(min_length=1, max_length=64)],
+    user_id: Annotated[str, Depends(current_user_id)],
+    conn: Annotated[Connection, Depends(get_connection)],
+):
+    """Стан одного циклу. Чужий цикл — такий самий 404, як неіснуючий (контракт О1.3).
+
+    Власника перевіряємо в самому запиті до бази (user_id у WHERE), а не окремим кроком.
+    """
+    row = conn.exec_driver_sql(
+        f"""
+        SELECT {_COLUMNS}
+        FROM cycle
+        WHERE id::text = %(cycle_id)s AND user_id = %(user_id)s::bigint
+        """,
+        {"cycle_id": cycle_id, "user_id": user_id},
+    ).first()
+    if row is None:
+        raise ProblemError(404, "cycle_not_found", "Cycle not found")
     return _cycle_json(row)
