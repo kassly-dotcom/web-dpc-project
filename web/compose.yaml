@@ -41,7 +41,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: laundry-web-app:lab1
     environment:
       INSTANCE: app-a
       DATABASE_URL: postgresql+psycopg://app:app@postgres:5432/laundry_web
