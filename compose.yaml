@@ -1,6 +1,10 @@
 # All services of the DPC project (labs 1-6 and the additional items). From this folder:
 #   cp .env.example .env && docker compose up -d --build
 # Docker needs about 10-12 GB of memory for everything; addresses and what to stop: README-starter.md.
+# The Web part (nginx :8080 -> app-a, app-b -> web-postgres) comes from web/compose.yaml.
+
+include:
+  - web/compose.yaml
 
 x-api: &api
   build: ./api

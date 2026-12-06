@@ -1,13 +1,16 @@
 # Web-частина «Пральня гуртожитку» (C27).
 # О1.6. Одна команда піднімає всю систему ЛР1:
 #   docker compose -f web/compose.yaml -p laundry-web up -d --build
-# nginx (балансувальник least_conn) → app-a, app-b (два екземпляри сервера) → postgres.
-# Сервіс migrate застосовує web/migrations/NNN_name.sql по порядку й завершується;
+# nginx (балансувальник least_conn) → app-a, app-b (два екземпляри сервера) → web-postgres.
+# Сервіс web-migrate застосовує web/migrations/NNN_name.sql по порядку й завершується;
 # екземпляри стартують лише після успішних міграцій.
 # Адреса для клієнта: http://localhost:8080 (лише nginx; екземпляри назовні не відкриті).
+# Кореневий compose.yaml підключає цей файл (include), тому `docker compose up -d --build`
+# із кореня піднімає й Web, і DPC. Імена web-postgres, web-migrate, web-pgdata відрізняються
+# від postgres, migrate, pgdata частини DPC.
 
 services:
-  postgres:
+  web-postgres:
     image: postgres:17.11
     environment:
       POSTGRES_USER: app
@@ -17,23 +20,23 @@ services:
       # Порт для тестів (TEST_DATABASE_URL) і запуску сервера без Docker.
       - "127.0.0.1:5434:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - web-pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d laundry_web"]
       interval: 2s
       retries: 30
 
-  migrate:
+  web-migrate:
     image: postgres:17.11
     command: ["sh", "/migrate/migrate.sh"]
     environment:
-      DATABASE_URL: postgresql://app:app@postgres:5432/laundry_web
+      DATABASE_URL: postgresql://app:app@web-postgres:5432/laundry_web
       MIGRATIONS_DIR: /migrations
     volumes:
       - "../configs/migrate:/migrate:ro"
       - "./migrations:/migrations:ro"
     depends_on:
-      postgres:
+      web-postgres:
         condition: service_healthy
     restart: "no"
 
@@ -43,10 +46,10 @@ services:
       dockerfile: Dockerfile
     environment:
       INSTANCE: app-a
-      DATABASE_URL: postgresql+psycopg://app:app@postgres:5432/laundry_web
+      DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8083,http://127.0.0.1:8083}
     depends_on:
-      migrate:
+      web-migrate:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
@@ -59,7 +62,7 @@ services:
     <<: *app
     environment:
       INSTANCE: app-b
-      DATABASE_URL: postgresql+psycopg://app:app@postgres:5432/laundry_web
+      DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8083,http://127.0.0.1:8083}
 
   nginx:
@@ -76,4 +79,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:
+  web-pgdata:

@@ -147,7 +147,7 @@ Web переводить цикл у стан running.
 | web/frontend/ | Клієнт Web (О1.7): вебсторінка, окрема від Compose |
 | web/nginx/nginx.conf | Балансувальник least_conn перед app-a і app-b (О1.6) |
 | web/Dockerfile | Образ Web-сервера для обох екземплярів (О1.6) |
-| web/compose.yaml | Запуск Web-частини: nginx, app-a, app-b, postgres, migrate |
+| web/compose.yaml | Запуск Web-частини: nginx, app-a, app-b, web-postgres, web-migrate |
 | web/migrations/ | Міграції Web |
 | web/tests/ | Тести Web |
 | web/requirements.txt | Залежності Web |
@@ -196,8 +196,14 @@ python -m pip install -r web/requirements.txt
 docker compose -f web/compose.yaml -p laundry-web up -d --build
 ```
 
+Так само Web піднімається з кореня проєкту разом із DPC: кореневий `compose.yaml` підключає
+`web/compose.yaml` (`include`), тому `docker compose up -d --build` відкриває й
+http://localhost:8080 (Web), і http://localhost:8000 (DPC). Саме так стенд запускає перевірка
+викладача, її налаштування - у [checks.yaml](checks.yaml). Щоб імена не збігалися з частиною DPC,
+сервіси бази Web називаються `web-postgres`, `web-migrate`, том - `web-pgdata`.
+
 Команда збирає образ сервера, запускає PostgreSQL, застосовує міграції
-`web/migrations/NNN_name.sql` по порядку (сервіс `migrate`), стартує два екземпляри
+`web/migrations/NNN_name.sql` по порядку (сервіс `web-migrate`), стартує два екземпляри
 сервера `app-a`, `app-b` і nginx. Система доступна лише через nginx:
 http://localhost:8080 (порт змінюється параметром `WEB_PORT`).
 
@@ -490,11 +496,11 @@ flowchart LR
     N --> B[app-b]
     A --> P[(PostgreSQL)]
     B --> P
-    M[migrate] -->|NNN_name.sql| P
+    M[web-migrate] -->|NNN_name.sql| P
 ```
 
 Файли:
-- [web/compose.yaml](web/compose.yaml) - сервіси `postgres`, `migrate`, `app-a`, `app-b`, `nginx`;
+- [web/compose.yaml](web/compose.yaml) - сервіси `web-postgres`, `web-migrate`, `app-a`, `app-b`, `nginx`;
 - [web/Dockerfile](web/Dockerfile) - один образ для обох екземплярів, відрізняються змінною `INSTANCE`;
 - [web/nginx/nginx.conf](web/nginx/nginx.conf) - балансувальник;
 - [web/backend/middleware.py](web/backend/middleware.py) - `X-Request-ID` і рядок журналу на кожен запит;
