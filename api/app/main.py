@@ -57,8 +57,9 @@ app.include_router(cycle_starts.router)
 # O1.5: values of /metrics that only the service knows
 metrics.gauge("queue_length", cycle_starts.queue.qsize)
 metrics.gauge("queue_capacity", lambda: config.QUEUE_CAPACITY)
+metrics.gauge("queue", cycle_starts.ADMISSION.snapshot)  # O1.2: reserved, max_depth, accepted
 metrics.gauge("workers", lambda: pool.running)
 metrics.gauge("processing", lambda: pool.busy)
-metrics.gauge("rejected_429", lambda: cycle_starts.refused)
+metrics.gauge("rejected_429", lambda: cycle_starts.ADMISSION.refused)
 metrics.gauge("finished", lambda: dict(pool.finished))
 metrics.gauge("stages_ms", timing.summary)

@@ -1,7 +1,7 @@
-"""О1.1 + О1.2. ЗАГЛУШКА для локальної перевірки О1.3/О1.5.
+"""О1.1 - ЗАГЛУШКА для локальної перевірки О1.2/О1.3/О1.5 (повну версію робить Катерина).
 
-Повні версії пунктів роблять: О1.1 (маршрути, стани, міграції) - Катерина,
-О1.2 (обмежена черга, 429, дослід /health) - Марія. Інтерфейс для пулу О1.3:
+Обмежена черга й відмова 429 (О1.2) - у модулі admission.py; маршрут лише бронює місце
+до запису в базу й кладе запит на це місце після запису. Інтерфейс для пулу О1.3:
 `queue` (asyncio.Queue із Job) і `STORE` (запис станів у таблицю cycle_start).
 
 Маршрути картки C27:
@@ -20,16 +20,16 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import auth, config, db, timing
+from . import auth, db, timing
+from .admission import Admission, QueueFull
 from .problems import Problem
 from .workers import Job
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(auth.require_token)], tags=["cycle-starts"])
 
-# О1.2: обмежена черга. asyncio.Queue(maxsize) - примітив синхронізації asyncio: get() чекає,
-# поки є елемент, put_nowait() одразу кидає QueueFull, якщо місця немає.
-queue: asyncio.Queue[Job] = asyncio.Queue(maxsize=config.QUEUE_CAPACITY)
-refused = 0  # скільки запитів відхилено з 429 (для /metrics)
+# О1.2: обмежена черга місткості QUEUE_CAPACITY і відмова 429 (див. admission.py).
+ADMISSION: Admission[Job] = Admission()
+queue: asyncio.Queue[Job] = ADMISSION.queue
 
 FINAL = {"done", "rejected", "failed"}
 Id = Annotated[str, Path(pattern=r"^[1-9][0-9]{0,17}$")]
@@ -70,13 +70,6 @@ class DbStore:
 STORE = DbStore()
 
 
-def _too_many() -> Problem:
-    global refused
-    refused += 1
-    return Problem(429, "queue-full", "Queue is full", "Try again later",
-                   headers={"Retry-After": str(config.RETRY_AFTER_S)})
-
-
 def _state(row: dict) -> dict:
     return {
         "id": str(row["id"]),
@@ -108,9 +101,33 @@ def _num(value) -> float | None:
 @router.post("/cycle-starts", status_code=202)
 async def create_cycle_start(body: CycleStartIn) -> JSONResponse:
     arrived = timing.now()  # О1.5: момент надходження - до бази й черги
-    if queue.full():  # швидка відмова без звернення до бази
-        raise _too_many()
+    # О1.2: перевірка місця й бронювання - одна дія; немає місця - 429 без звернення до бази.
+    try:
+        ADMISSION.reserve()
+    except QueueFull:
+        raise ADMISSION.too_many() from None
 
+    try:
+        row = await _insert(body)
+    except BaseException:
+        ADMISSION.release()  # запис не відбувся (помилка бази, 404): місце повертаємо
+        raise
+    if row is None:  # повторний запит того самого циклу: нового запиту в черзі не буде
+        ADMISSION.release()
+        async with db.connection() as conn:
+            row = await (await conn.execute("SELECT * FROM cycle_start WHERE cycle_id = %s",
+                                            (int(body.cycle_id),))).fetchone()
+        return JSONResponse(jsonable_encoder(_state(row)), status_code=200, headers={"Location": f"/v1/cycle-starts/{row['id']}"})
+
+    job = Job(str(row["id"]), body.cycle_id, body.machine_id, body.floor_id, body.power_w)
+    timing.received(job.id, at=arrived)
+    ADMISSION.commit(job)  # місце заброньоване вище, тому запит гарантовано вміщується
+
+    return JSONResponse(jsonable_encoder(_state(row)), status_code=202, headers={"Location": f"/v1/cycle-starts/{job.id}"})
+
+
+async def _insert(body: CycleStartIn) -> dict | None:
+    """Рядок запиту в cycle_start; None - такий cycle_id уже приймали раніше."""
     async with db.connection() as conn:
         try:
             row = await (await conn.execute(
@@ -122,21 +139,7 @@ async def create_cycle_start(body: CycleStartIn) -> JSONResponse:
             )).fetchone()
         except psycopg.errors.ForeignKeyViolation:
             raise Problem(404, "floor-not-found", "Floor not found", f"Floor {body.floor_id} is unknown") from None
-        if row is None:  # повторний запит того самого циклу: нового запиту не створюємо
-            row = await (await conn.execute("SELECT * FROM cycle_start WHERE cycle_id = %s",
-                                            (int(body.cycle_id),))).fetchone()
-            return JSONResponse(jsonable_encoder(_state(row)), status_code=200, headers={"Location": f"/v1/cycle-starts/{row['id']}"})
-
-    job = Job(str(row["id"]), body.cycle_id, body.machine_id, body.floor_id, body.power_w)
-    timing.received(job.id, at=arrived)
-    try:
-        queue.put_nowait(job)  # місце могли зайняти, поки ми писали в базу
-    except asyncio.QueueFull:
-        async with db.connection() as conn:
-            await conn.execute("DELETE FROM cycle_start WHERE id = %s", (row["id"],))
-        raise _too_many() from None
-
-    return JSONResponse(jsonable_encoder(_state(row)), status_code=202, headers={"Location": f"/v1/cycle-starts/{job.id}"})
+    return row
 
 
 @router.get("/cycle-starts/{start_id}")

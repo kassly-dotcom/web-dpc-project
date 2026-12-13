@@ -1,0 +1,49 @@
+{
+  "item": "O1.2",
+  "conditions": {
+    "queue_capacity": 50,
+    "workers": 4,
+    "clients": 20,
+    "seconds": 30.0,
+    "health_interval_s": 0.1,
+    "floor_id": "3",
+    "run": 13,
+    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+    "cpu_count": 2
+  },
+  "submits": {
+    "total": 918,
+    "accepted_202": 318,
+    "refused_429": 600,
+    "other": 0
+  },
+  "metrics_delta": {
+    "accepted": 318,
+    "refused_429": 600
+  },
+  "queue": {
+    "capacity": 50,
+    "max_length_seen": 50,
+    "max_depth_counter": 50,
+    "share_of_samples_full": 0.1,
+    "samples": 60
+  },
+  "health": {
+    "interval": "HTTP response time of GET /health (request sent -> body read), persistent connection",
+    "sample": "all GET /health of the run, every 0.1 s",
+    "count": 295,
+    "p50_ms": 1.604,
+    "p95_ms": 3.445,
+    "p99_ms": 8.988,
+    "max_ms": 12.094
+  },
+  "checks": {
+    "queue_never_above_capacity": true,
+    "queue_was_full_during_run": true,
+    "every_429_has_retry_after": true,
+    "refused_not_accepted": true,
+    "health_p95_le_100ms": true,
+    "no_other_statuses": true
+  },
+  "passed": true
+}
