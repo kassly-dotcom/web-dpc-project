@@ -7,35 +7,35 @@
     "seconds": 30.0,
     "health_interval_s": 0.1,
     "floor_id": "3",
-    "run": 13,
-    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
-    "cpu_count": 2
+    "run": 14,
+    "platform": "macOS-15.6.1-arm64-arm-64bit",
+    "cpu_count": 8
   },
   "submits": {
-    "total": 918,
-    "accepted_202": 318,
+    "total": 906,
+    "accepted_202": 306,
     "refused_429": 600,
     "other": 0
   },
   "metrics_delta": {
-    "accepted": 318,
+    "accepted": 306,
     "refused_429": 600
   },
   "queue": {
     "capacity": 50,
     "max_length_seen": 50,
     "max_depth_counter": 50,
-    "share_of_samples_full": 0.1,
-    "samples": 60
+    "share_of_samples_full": 0.051,
+    "samples": 59
   },
   "health": {
     "interval": "HTTP response time of GET /health (request sent -> body read), persistent connection",
     "sample": "all GET /health of the run, every 0.1 s",
-    "count": 295,
-    "p50_ms": 1.604,
-    "p95_ms": 3.445,
-    "p99_ms": 8.988,
-    "max_ms": 12.094
+    "count": 279,
+    "p50_ms": 3.997,
+    "p95_ms": 7.761,
+    "p99_ms": 14.058,
+    "max_ms": 17.83
   },
   "checks": {
     "queue_never_above_capacity": true,
