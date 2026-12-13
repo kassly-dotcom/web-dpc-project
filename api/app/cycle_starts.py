@@ -1,8 +1,10 @@
-"""О1.1 - ЗАГЛУШКА для локальної перевірки О1.2/О1.3/О1.5 (повну версію робить Катерина).
+"""О1.1. Приймання запитів на запуск циклу та керування їхніми станами.
 
 Обмежена черга й відмова 429 (О1.2) - у модулі admission.py; маршрут лише бронює місце
 до запису в базу й кладе запит на це місце після запису. Інтерфейс для пулу О1.3:
 `queue` (asyncio.Queue із Job) і `STORE` (запис станів у таблицю cycle_start).
+
+Переходи станів: queued -> processing -> done | rejected | failed.
 
 Маршрути картки C27:
   POST /v1/cycle-starts        прийняти запит у чергу -> 202, повна черга -> 429 + Retry-After
@@ -56,14 +58,15 @@ class DbStore:
                 (int(job_id),),
             )
 
-    async def finish(self, job_id: str, state: str, reason: str | None, stages: dict) -> None:
+    async def finish(self, job_id: str, state: str, reason: str | None, stages: dict,
+    ) -> None:
+        if state not in FINAL:
+            raise ValueError(f"Invalid final state: {state}")
+
         async with db.connection() as conn:
             await conn.execute(
-                """UPDATE cycle_start
-                   SET state = %s, reason = %s, finished_at = now(),
-                       queue_wait_ms = %s, processing_ms = %s
-                   WHERE id = %s""",
-                (state, reason, stages.get("queue_wait_ms"), stages.get("processing_ms"), int(job_id)),
+                " UPDATE cycle_start SET state = %s, reason = %s, finished_at = now(), queue_wait_ms = %s, processing_ms = %s WHERE id = %s AND state = 'processing'",
+                (state, reason, stages.get("queue_wait_ms"), stages.get("processing_ms"), int(job_id),),
             )
 
 
