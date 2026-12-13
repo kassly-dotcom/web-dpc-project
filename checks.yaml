@@ -1,0 +1,12 @@
+# Налаштування перевірки спільного проєкту C27 «Пральня гуртожитку» (joint/checks-template.yaml).
+# Стенд: `docker compose up -d --build` з кореня; кореневий compose.yaml підключає web/compose.yaml.
+# Пункти ядра перевіряються завжди, у items - лише виконані пункти поза ядром.
+web:
+  openapi: web/openapi.yaml
+  base: http://localhost:8080
+  items:
+    - О1.5   # список циклів із курсором (GET /v1/cycles)
+    - О1.6   # nginx + app-a, app-b, /health, журнал JSON з X-Request-ID
+  services:
+    app-a: app-a
+    app-b: app-b

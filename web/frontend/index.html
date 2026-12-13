@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- О1.7. Клієнт Web-частини «Пральня гуртожитку».
+     Окрема програма, не входить у Compose і звертається до системи лише через nginx.
+     Запуск із кореня репозиторію:
+       python -m http.server 8083 --bind 127.0.0.1 --directory web/frontend
+     і відкрити http://localhost:8083 -->
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Пральня гуртожитку — клієнт</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Пральня гуртожитку</h1>
+    <p class="muted">Бронювання пральних і сушильних машин · C27 · Web ЛР1</p>
+</header>
+
+<section class="card">
+    <h2>Підключення</h2>
+    <div class="row">
+        <label>Адреса системи (nginx)
+            <input id="api" placeholder="http://localhost:8080">
+        </label>
+        <label>Користувач (X-User-Id)
+            <select id="user">
+                <option value="1">1 — Student 1</option>
+                <option value="2">2 — Student 2</option>
+                <option value="3">3 — Commandant</option>
+                <option value="">без користувача (401)</option>
+            </select>
+        </label>
+        <button id="health" type="button">Перевірити /health</button>
+    </div>
+    <p id="health-out" class="muted"></p>
+</section>
+
+<section class="card">
+    <h2>Машини поверху</h2>
+    <button id="load-machines" type="button">Оновити</button>
+    <table id="machines">
+        <thead><tr><th>№</th><th>Тип</th><th>Потужність</th><th>Стан</th><th></th></tr></thead>
+        <tbody><tr><td colspan="5" class="muted">Натисніть «Оновити»</td></tr></tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Забронювати вручну</h2>
+    <form id="book-form" class="row">
+        <label>Машина <input name="machine_id" value="1" required></label>
+        <label>Програма
+            <select name="program">
+                <option value="standard_wash">standard_wash — прання, 60 хв, 50,00 грн</option>
+                <option value="standard_dry">standard_dry — сушіння, 45 хв, 40,00 грн</option>
+                <option value="turbo_wash">turbo_wash — немає в контракті (422)</option>
+            </select>
+        </label>
+        <button>Забронювати</button>
+        <button id="bad-json" type="button" class="secondary">Надіслати пошкоджений JSON (400)</button>
+    </form>
+</section>
+
+<section class="card" id="result-card">
+    <h2>Результат</h2>
+    <div id="result" class="muted">—</div>
+</section>
+
+<section class="card">
+    <h2>Мої цикли</h2>
+    <div class="row">
+        <label>Розмір сторінки (limit)
+            <select id="limit">
+                <option>2</option>
+                <option>5</option>
+                <option selected>20</option>
+                <option>50</option>
+            </select>
+        </label>
+        <button id="load-cycles" type="button">Завантажити всі сторінки</button>
+    </div>
+    <p id="cycles-info" class="muted"></p>
+    <table id="cycles">
+        <thead>
+        <tr><th>№ циклу</th><th>Машина</th><th>Програма</th><th>Стан</th><th>Ціна</th><th>Створено</th><th>Діє до</th></tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
