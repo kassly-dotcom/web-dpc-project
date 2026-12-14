@@ -41,6 +41,17 @@ IN_FLIGHT_LIMIT = _int("IN_FLIGHT_LIMIT", 8)  # O3.2
 RECEIVER_DELAY_MS = _int("RECEIVER_DELAY_MS", 0)  # D3.4
 FENCING = os.environ.get("FENCING", "on") == "on"  # O6.3
 
+# lab 2: P(t) = P0 + P1 sin^2(pi t / 16) of card C27 in kW, the tolerance of O2.1 and the limits of POST /v1/compute
+COMPUTE_P0_KW = _float("COMPUTE_P0_KW", 3.0)
+COMPUTE_P1_KW = _float("COMPUTE_P1_KW", 9.0)
+COMPUTE_TOLERANCE = _float("COMPUTE_TOLERANCE", 1e-6)  # relative error against the antiderivative
+COMPUTE_MAX_N = _int("COMPUTE_MAX_N", 200_000_000)
+COMPUTE_MAX_WORKERS = _int("COMPUTE_MAX_WORKERS", 8)
+COMPUTE_MAX_PARTS = _int("COMPUTE_MAX_PARTS", 256)
+COMPUTE_PORTION = _int("COMPUTE_PORTION", 100_000)  # points between cancel checks in mode local (D2.6)
+COMPUTE_START_METHOD = os.environ.get("COMPUTE_START_METHOD", "forkserver")  # forkserver | spawn | fork
+COMPUTE_JOBS_KEPT = _int("COMPUTE_JOBS_KEPT", 100)  # finished jobs kept in memory for GET /v1/compute/{id}
+
 PROBLEM_BASE = os.environ.get("PROBLEM_BASE", "https://example.edu/problems/")
 
 FAULTS = os.environ.get("FAULTS", "off") == "on"

@@ -25,6 +25,9 @@ dpc:
   base: http://localhost:8000
   items:
     - О1.5   # час виконання етапів і метрики (/metrics)
+    - О2.2   # дослідження точності (тестова функція exp, n і 2n)
+    - Д2.4   # послідовне, попарне й компенсоване сумування (order)
+    - Д2.6   # скасування асинхронного розрахунку (DELETE /v1/compute/{id})
   services:
     api: api
   load_s: 10
@@ -37,3 +40,15 @@ dpc:
     - queue_length
     - processing
     - rejected_429
+  # ЛР2: відносний допуск, n для прискорення, режими спільної суми, поле асинхронного розрахунку
+  compute:
+    tolerance: 1.0e-6
+    bench_n: 40000000
+    modes:
+      param: mode
+      values:
+        - none
+        - lock
+        - local
+    async_body:
+      async: true
