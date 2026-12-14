@@ -42,7 +42,8 @@ class CycleStartIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    cycle_id: str = Field(pattern=r"^[1-9][0-9]{0,17}$")
+    # Ключ ідемпотентності: id циклу з Web ("42") або будь-який інший рядок, наприклад UUID.
+    cycle_id: str = Field(pattern=r"^[A-Za-z0-9-]{1,64}$")
     machine_id: str = Field(pattern=r"^[1-9][0-9]{0,17}$")
     floor_id: str = Field(pattern=r"^[1-9][0-9]{0,17}$")
     power_w: int = Field(gt=0, le=100_000)
@@ -119,7 +120,7 @@ async def create_cycle_start(body: CycleStartIn) -> JSONResponse:
         ADMISSION.release()
         async with db.connection() as conn:
             row = await (await conn.execute("SELECT * FROM cycle_start WHERE cycle_id = %s",
-                                            (int(body.cycle_id),))).fetchone()
+                                            (body.cycle_id,))).fetchone()
         return JSONResponse(jsonable_encoder(_state(row)), status_code=200, headers={"Location": f"/v1/cycle-starts/{row['id']}"})
 
     job = Job(str(row["id"]), body.cycle_id, body.machine_id, body.floor_id, body.power_w)
@@ -138,7 +139,7 @@ async def _insert(body: CycleStartIn) -> dict | None:
                    VALUES (%s, %s, %s, %s)
                    ON CONFLICT (cycle_id) DO NOTHING
                    RETURNING *""",
-                (int(body.cycle_id), int(body.machine_id), int(body.floor_id), body.power_w),
+                (body.cycle_id, int(body.machine_id), int(body.floor_id), body.power_w),
             )).fetchone()
         except psycopg.errors.ForeignKeyViolation:
             raise Problem(404, "floor-not-found", "Floor not found", f"Floor {body.floor_id} is unknown") from None

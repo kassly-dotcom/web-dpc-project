@@ -109,7 +109,7 @@ paths:
             examples:
               normal:
                 value:
-                  cycle_id: "42"
+                  cycle_id: "{uuid}"
                   machine_id: "1"
                   floor_id: "1"
                   power_w: 2000
@@ -267,8 +267,10 @@ components:
       properties:
         cycle_id:
           type: string
-          pattern: "^[1-9][0-9]{0,17}$"
-          description: Ідентифікатор циклу з частини Web; ключ предметного ефекту
+          pattern: "^[A-Za-z0-9-]{1,64}$"
+          description: |
+            Ідентифікатор циклу з частини Web; ключ предметного ефекту (ідемпотентності).
+            Рядок до 64 символів: id циклу Web ("42") або UUID.
         machine_id:
           type: string
           pattern: "^[1-9][0-9]{0,17}$"

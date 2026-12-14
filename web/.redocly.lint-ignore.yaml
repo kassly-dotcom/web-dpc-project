@@ -9,3 +9,6 @@ openapi.yaml:
     - '#/paths/~1health/get/responses'
     - '#/paths/~1metrics/get/responses'
     - '#/paths/~1metrics~1prom/get/responses'
+  # "{uuid}" - шаблон засобу перевірки викладача: у кожному запиті він стає новим UUID.
+  no-invalid-media-type-examples:
+    - '#/paths/~1v1~1cycle-starts/post/requestBody/content/application~1json/examples/normal/value/cycle_id'
