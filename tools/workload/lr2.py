@@ -190,19 +190,21 @@ def accuracy(api: Api, args: argparse.Namespace, out: Path) -> None:
 def speedup(api: Api, args: argparse.Namespace, out: Path) -> None:
     workers_list = [int(w) for w in args.workers.split(",")]
     body = {"a": 0, "b": 16, "n": args.n, "method": args.method, "pool": args.pool}
-    if args.parts_per_worker:
-        body["parts_per_worker"] = args.parts_per_worker
+
+    def request_for(w: int) -> dict:
+        request = {**body, "workers": w}
+        if args.parts_per_worker:  # частин більше, ніж процесів: звільнений процес бере наступну частину
+            request["parts"] = args.parts_per_worker * w
+        return request
+
     print("Прогрівальний запуск (не враховується)...", flush=True)
     for w in workers_list:
-        api.compute(**{**body, "workers": w, "n": 1_000_000})
+        api.compute(**{**request_for(w), "n": 1_000_000})
 
     runs, profiles = [], []
     for rep in range(1, args.repeats + 1):
         for w in workers_list:  # p чергуються в кожному повторі, тож повільний дрейф машини діє на всі p однаково
-            request = {**body, "workers": w, "profile": args.profile}
-            parts = request.pop("parts_per_worker", None)
-            if parts:
-                request["parts"] = parts * w
+            request = {**request_for(w), "profile": args.profile}
             t0 = time.perf_counter()
             r = api.compute(**request)
             client_s = time.perf_counter() - t0
