@@ -31,6 +31,10 @@ ETCD_URL = os.environ.get("ETCD_URL", "http://localhost:2379")
 # experiment modes: what each value changes is yours to write
 QUEUE_CAPACITY = _int("QUEUE_CAPACITY", 50)
 WORKERS = _int("WORKERS", 4)
+RETRY_AFTER_S = _int("RETRY_AFTER_S", 1)  # O1.2: Retry-After of 429
+PAYMENT_MIN_MS = _int("PAYMENT_MIN_MS", 200)  # O1.3: the slow call of card C27 - payment, 200-700 ms
+PAYMENT_MAX_MS = _int("PAYMENT_MAX_MS", 700)
+PAYMENT_FAIL_RATE = _float("PAYMENT_FAIL_RATE", 0.0)  # O1.3: share of failed payments (state failed)
 RESOURCE_MODE = os.environ.get("RESOURCE_MODE", "locked")  # locked | unprotected (O1.4)
 EXECUTION = os.environ.get("EXECUTION", "local")  # local | ray (lab 3)
 IN_FLIGHT_LIMIT = _int("IN_FLIGHT_LIMIT", 8)  # O3.2

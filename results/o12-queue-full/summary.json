@@ -1,0 +1,49 @@
+{
+  "item": "O1.2",
+  "conditions": {
+    "queue_capacity": 50,
+    "workers": 4,
+    "clients": 20,
+    "seconds": 30.0,
+    "health_interval_s": 0.1,
+    "floor_id": "3",
+    "run": 14,
+    "platform": "macOS-15.6.1-arm64-arm-64bit",
+    "cpu_count": 8
+  },
+  "submits": {
+    "total": 906,
+    "accepted_202": 306,
+    "refused_429": 600,
+    "other": 0
+  },
+  "metrics_delta": {
+    "accepted": 306,
+    "refused_429": 600
+  },
+  "queue": {
+    "capacity": 50,
+    "max_length_seen": 50,
+    "max_depth_counter": 50,
+    "share_of_samples_full": 0.051,
+    "samples": 59
+  },
+  "health": {
+    "interval": "HTTP response time of GET /health (request sent -> body read), persistent connection",
+    "sample": "all GET /health of the run, every 0.1 s",
+    "count": 279,
+    "p50_ms": 3.997,
+    "p95_ms": 7.761,
+    "p99_ms": 14.058,
+    "max_ms": 17.83
+  },
+  "checks": {
+    "queue_never_above_capacity": true,
+    "queue_was_full_during_run": true,
+    "every_429_has_retry_after": true,
+    "refused_not_accepted": true,
+    "health_p95_le_100ms": true,
+    "no_other_statuses": true
+  },
+  "passed": true
+}

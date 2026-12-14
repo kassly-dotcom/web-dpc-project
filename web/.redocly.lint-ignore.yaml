@@ -1,5 +1,11 @@
 # This file instructs Redocly's linter to ignore the rules contained for specific parts of your API.
 # See https://redocly.com/docs/cli/ for more information.
+# Службові маршрути не мають вхідних даних, які можна відхилити, тому 4xx у них немає.
 openapi.yaml:
   operation-4xx-response:
     - '#/paths/~1health/get/responses'
+../openapi.yaml:
+  operation-4xx-response:
+    - '#/paths/~1health/get/responses'
+    - '#/paths/~1metrics/get/responses'
+    - '#/paths/~1metrics~1prom/get/responses'
