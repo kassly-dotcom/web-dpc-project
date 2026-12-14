@@ -48,6 +48,7 @@ docker compose exec api rm -f /faults/after_effect_before_ack
 | Курс | ЛР | Ім'я | Де стоїть перевірка |
 |---|---|---|---|
 | DPC | 3 | `after_effect_before_ack` | приймач записав ефект, задачу Ray ще не підтверджено |
+| Web | 2 | `after_commit_before_response` | бронювання зафіксовано, відповідь ще не надіслано (`web/backend/cycles.py`) |
 
 Інші відмови з методичок робить Docker, файл для них не потрібен:
 * сигнал завершення (`docker compose stop api`)

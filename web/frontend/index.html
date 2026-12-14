@@ -15,7 +15,7 @@
 <body>
 <header>
     <h1>Пральня гуртожитку</h1>
-    <p class="muted">Бронювання пральних і сушильних машин · C27 · Web ЛР1</p>
+    <p class="muted">Бронювання пральних і сушильних машин · C27 · Web ЛР1–ЛР2</p>
 </header>
 
 <section class="card">
@@ -53,7 +53,9 @@
         <label>Програма
             <select name="program">
                 <option value="standard_wash">standard_wash — прання, 60 хв, 50,00 грн</option>
+                <option value="quick_wash">quick_wash — прання, 30 хв, 30,00 грн</option>
                 <option value="standard_dry">standard_dry — сушіння, 45 хв, 40,00 грн</option>
+                <option value="quick_dry">quick_dry — сушіння, 25 хв, 25,00 грн</option>
                 <option value="turbo_wash">turbo_wash — немає в контракті (422)</option>
             </select>
         </label>
@@ -83,7 +85,7 @@
     <p id="cycles-info" class="muted"></p>
     <table id="cycles">
         <thead>
-        <tr><th>№ циклу</th><th>Машина</th><th>Програма</th><th>Стан</th><th>Ціна</th><th>Створено</th><th>Діє до</th></tr>
+        <tr><th>№ циклу</th><th>Машина</th><th>Програма</th><th>Стан</th><th>Ціна</th><th>Створено</th><th>Діє до</th><th></th></tr>
         </thead>
         <tbody></tbody>
     </table>

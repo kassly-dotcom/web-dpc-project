@@ -44,10 +44,22 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    environment:
+    environment: &app-env
       INSTANCE: app-a
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8083,http://127.0.0.1:8083}
+      # ЛР2. Параметри з типовими значеннями (README, ЛР2 і розд. 7 «Досліди»).
+      BOOKING_MODE: ${BOOKING_MODE:-lock}               # Д2.2: lock | conditional
+      RATE_LIMIT: ${RATE_LIMIT:-100}                    # Д2.1: змін на вікно; 0 - вимкнено
+      RATE_WINDOW_S: ${RATE_WINDOW_S:-10}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}                 # Д2.6: з'єднань на екземпляр
+      DB_POOL_TIMEOUT_S: ${DB_POOL_TIMEOUT_S:-5}
+      DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-3000}
+      REQUEST_BUDGET_S: ${REQUEST_BUDGET_S:-12}
+      IDEMPOTENCY_TTL_H: ${IDEMPOTENCY_TTL_H:-24}       # О2.2: строк гарантії ключа
+      FAULTS: "on"                                      # О2.3: керовані відмови (docs/FAULTS.md)
+    volumes:
+      - web-faults:/faults
     depends_on:
       web-migrate:
         condition: service_completed_successfully
@@ -61,9 +73,8 @@ services:
   app-b:
     <<: *app
     environment:
+      <<: *app-env
       INSTANCE: app-b
-      DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8083,http://127.0.0.1:8083}
 
   nginx:
     image: nginx:1.29-alpine
@@ -80,3 +91,4 @@ services:
 
 volumes:
   web-pgdata:
+  web-faults:   # О2.3: прапорці /faults/<місце>, спільні для app-a і app-b

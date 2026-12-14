@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "burst": 130,
+  "codes": {
+    "404": 100,
+    "429": 30
+  },
+  "instances": {
+    "app-b": 69,
+    "app-a": 61
+  },
+  "retry_after_values": [
+    "10",
+    "9"
+  ],
+  "db_hits_last_window": 130,
+  "get_not_limited": 200,
+  "summary": "130 змін користувача 3 через обидва екземпляри: {404: 100, 429: 30}; 429 з Retry-After ['10', '9']"
+}

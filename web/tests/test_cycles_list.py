@@ -25,7 +25,8 @@ if TEST_DB:
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 # Схему беремо зі справжніх міграцій О1.2 (+ індекс О1.5), а не пишемо вручну.
-SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql"]
+SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
+                "005_rate_limit.sql", "006_more_programs.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');

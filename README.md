@@ -148,8 +148,10 @@ Web переводить цикл у стан running.
 | web/nginx/nginx.conf | Балансувальник least_conn перед app-a і app-b (О1.6) |
 | web/Dockerfile | Образ Web-сервера для обох екземплярів (О1.6) |
 | web/compose.yaml | Запуск Web-частини: nginx, app-a, app-b, web-postgres, web-migrate |
-| web/migrations/ | Міграції Web |
+| web/migrations/ | Міграції Web (001-003 - ЛР1, 004-006 - ЛР2) |
 | web/tests/ | Тести Web |
+| web/tools/ | Сценарії стенда й досліди ЛР2: `lab2.py`, `plan_d27.py` |
+| web/results/ | Результати дослідів Web (JSON, плани запитів) |
 | web/requirements.txt | Залежності Web |
 | compose.yaml | Конфігурація Docker Compose каркаса DPC |
 
@@ -668,7 +670,290 @@ python -m pytest web/tests -q
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| | | |
+| О2.1. Інваріант за одночасних запитів | [cycles.py](web/backend/cycles.py) (`_book_with_lock`), унікальний індекс `uq_machine_active_cycle` з [001](web/migrations/001_create_schema.sql) | [Тести](web/tests/test_lab2.py): 12 одночасних бронювань однієї машини - один 201 і 11 відмов 409 в обох режимах. Дослід через nginx і обидва екземпляри: [o21-concurrent-booking.json](web/results/lab2/o21-concurrent-booking.json) |
+| О2.2. Механізм ідемпотентності | [idempotency.py](web/backend/idempotency.py), [004_idempotency_key.sql](web/migrations/004_idempotency_key.sql), очищення - [main.py](web/backend/main.py) | [Тести](web/tests/test_lab2.py): без ключа 400, повтор - та сама відповідь, інше тіло 422, ключ в обробленні 409, 8 одночасних повторів - один цикл, очищення порціями. Дослід: [o22-idempotency.json](web/results/lab2/o22-idempotency.json) |
+| О2.3. Повтор після втраченої відповіді | [faults.py](web/backend/faults.py), місце `after_commit_before_response` у [cycles.py](web/backend/cycles.py), том `web-faults` у [web/compose.yaml](web/compose.yaml) | Тест `test_lost_response_then_retry_returns_stored_result`. Дослід на стенді: перша спроба 502, повтор тим самим ключем через інший екземпляр - збережений 201, у базі один цикл, у журналі `fault.hit`: [o23-lost-response.json](web/results/lab2/o23-lost-response.json) |
+| О2.4. Повторні спроби в клієнті | [api.js](web/frontend/api.js) (`withRetries`, `backoffMs`), [app.js](web/frontend/app.js) («Результат невідомий») | [Тести клієнта](web/frontend/tests/retry.test.mjs): той самий ключ у всіх спробах, пауза не менша за `Retry-After`, межа спроб і загального часу, остаточні відповіді не повторюються |
+| Д2.1. Спільний ліміт частоти | [ratelimit.py](web/backend/ratelimit.py), [005_rate_limit.sql](web/migrations/005_rate_limit.sql) | Тести `test_rate_limit_429_for_changing_requests`, `test_rate_counter_is_shared_row_in_database`. Дослід: 130 змін за вікно через обидва екземпляри - 100 пропущено, 30 відповідей 429 з `Retry-After`: [d21-rate-limit.json](web/results/lab2/d21-rate-limit.json) |
+| Д2.2. Порівняння двох способів | `BOOKING_MODE=lock` і `BOOKING_MODE=conditional` у [cycles.py](web/backend/cycles.py) | Обидва режими в тестах О2.1. Дослід під однаковим навантаженням: [d22-two-ways.json](web/results/lab2/d22-two-ways.json), розділ 7 |
+| Д2.4. Умовна зміна | `PATCH /v1/cycles/{id}` у [cycles.py](web/backend/cycles.py), [006_more_programs.sql](web/migrations/006_more_programs.sql) | [Тести](web/tests/test_lab2.py): 428 без заголовка, 412 для застарілого ETag, 8 одночасних PATCH з одним ETag - один 200 і сім 412. Дослід: [d24-if-match.json](web/results/lab2/d24-if-match.json) |
+| Д2.5. Повторне скасування | `POST /v1/cycles/{id}/cancel` у [cycles.py](web/backend/cycles.py) | Тести: повторне скасування не звільняє машину, яку вже забронював інший студент; 6 одночасних скасувань - версія зросла один раз. Дослід: [d25-repeat-cancel.json](web/results/lab2/d25-repeat-cancel.json) |
+| Д2.6. Межі ресурсів | [db.py](web/backend/db.py), [middleware.py](web/backend/middleware.py), [problems.py](web/backend/problems.py) | Тести: вичерпаний пул, тайм-аут інструкції й бюджет запиту - 503 з `Retry-After`. Дослід: [d26-resource-limits.json](web/results/lab2/d26-resource-limits.json). Розрахунок пулу - розділ Д2.6 |
+| Д2.7. План запиту | [plan_d27.py](web/tools/plan_d27.py) | 100 000 циклів, `EXPLAIN (ANALYZE, BUFFERS)` до й після індексу: [web/results/d27-plan/](web/results/d27-plan/) |
+
+Д2.3 (другий інваріант картки) не виконано свідомо: потужність поверху в спільному
+проєкті виділяє лише DPC (розділ 3, «Розподіл відповідальності»), і її інваріант
+перевіряється в DPC О1.4 (`GET /v1/floor-power/{id}`, поле `invariant_ok`). Якщо Web теж
+рахуватиме потужність, у системі з'являться два джерела правди про ту саму величину.
+
+Усі сценарії стенда запускає одна команда (розділ 7):
+
+```powershell
+python web/tools/lab2.py --full
+```
+
+##### О2.1. Інваріант за одночасних запитів
+
+Інваріант 1 картки: машина має не більше одного активного циклу (`held` або `running`).
+
+Головний спосіб (`BOOKING_MODE=lock`, типовий) - **блокування рядка машини**:
+
+1. `SELECT ... FROM machine WHERE id = :id FOR UPDATE` - другий запит на ту саму машину
+   чекає, доки перший не зафіксує транзакцію;
+2. протерміновані `held` цієї машини переводяться в `expired`;
+3. перевірка, що активного циклу немає;
+4. `INSERT INTO cycle ...`, машина стає `reserved`; `COMMIT`.
+
+Чому блокування рядка:
+- запити до різних машин не заважають один одному: блокується один рядок, а не таблиця;
+- окрім циклу, треба змінити й стан машини (`reserved`) - під блокуванням обидві зміни
+  узгоджені, а відмова «зайнята / поза обслуговуванням / не той тип» дає точний код помилки;
+- на відміну від серіалізовної транзакції, не потрібен цикл повторів після помилки
+  серіалізації: другий запит просто чекає кілька мілісекунд і отримує 409.
+
+Остання лінія захисту - частковий унікальний індекс
+`uq_machine_active_cycle (machine_id) WHERE status IN ('held','running')` з ЛР1. Навіть
+якщо код зміниться з помилкою, база не дасть записати другий активний цикл
+(`IntegrityError` перетворюється на 409 `machine_busy`). Локальний м'ютекс тут не підійшов би:
+app-a і app-b - різні процеси.
+
+Дослід «одночасні бронювання» побудовано за прикладом картки (10 вільних машин поверху
+одночасно), але для інваріанта 1. Перевірку ліміту потужності з картки (не більше п'яти
+запусків по 2 кВт при ліміті 10 кВт) виконує DPC, див. Д2.3 вище.
+
+Дослід: 10 машин, на кожну 5 одночасних запитів різних студентів з різними ключами
+(50 запитів, старт через бар'єр), через nginx на обидва екземпляри.
+
+| Що | Результат |
+|---|---|
+| Відповіді | 10 x 201, 40 x 409 `machine_busy`, інших немає |
+| Екземпляри | app-a - 25, app-b - 25 |
+| Підсумковий стан у базі | на кожній з 10 машин рівно 1 активний цикл, 10 машин `reserved` |
+
+###### Перевірка
+
+```powershell
+python web/tools/lab2.py o21
+```
+
+Тест `test_concurrent_bookings_one_machine_one_cycle[lock]` і `[conditional]`: 12 потоків одночасно
+бронюють машину 1 - рівно один 201, решта 409, машина `reserved`.
+
+##### О2.2. Механізм ідемпотентності
+
+Для `POST /v1/cycles` заголовок `Idempotency-Key` обов'язковий: немає - 400
+`idempotency_key_required`, довший за 255 символів - 400 `idempotency_key_invalid`.
+
+Таблиця `idempotency_key` ([004](web/migrations/004_idempotency_key.sql)):
+
+| Поле | Зміст |
+|---|---|
+| `user_id`, `operation`, `idem_key` | первинний ключ: ключ діє в межах користувача й операції (`create_cycle`) |
+| `request_hash` | SHA-256 тіла після перевірки схеми, JSON із відсортованими ключами - перестановка полів відбиток не змінює |
+| `response_status`, `response_body`, `response_location` | збережена відповідь; `NULL` - запит ще обробляється (стан) |
+| `created_at`, `expires_at` | строк: 24 години (`IDEMPOTENCY_TTL_H`) |
+
+Алгоритм ([idempotency.py](web/backend/idempotency.py)), усе в **одній транзакції** з бронюванням:
+
+1. `INSERT INTO idempotency_key ... ON CONFLICT DO NOTHING` - запис ключа без окремої
+   попередньої перевірки, тож гонки «перевірив - вставив» немає;
+2. якщо рядок вставлено - виконується бронювання, потім `UPDATE idempotency_key SET
+   response_...`, потім `COMMIT`. Ключ і цикл фіксуються разом або разом відкочуються;
+3. якщо такий ключ уже є - читається збережений рядок:
+   - інший `request_hash` - 422 `idempotency_key_reused`;
+   - той самий - та сама відповідь (статус, тіло, `Location`) із заголовком
+     `Idempotent-Replayed: true`;
+4. якщо інша транзакція вставила той самий ключ і ще не зафіксувала, `INSERT` чекає на
+   неї. Очікування обмежене `SET LOCAL lock_timeout` (2 с, `IDEMPOTENCY_WAIT_MS`), після
+   нього - 409 `idempotency_in_progress` з `Retry-After: 1`.
+
+Зберігаються й предметні відмови (409 `machine_busy`, 404): повтор того самого ключа
+отримає той самий 409, навіть якщо машина вже звільнилася. Новий намір - новий ключ.
+Помилки схеми (422 `validation_error`) не зберігаються, бо запит не дійшов до операції.
+
+Очищення: фоновий потік кожного екземпляра раз на 60 с видаляє ключі, строк яких минув
+більше години тому, порціями по 1000 рядків (`DELETE ... WHERE ctid IN (SELECT ... LIMIT
+1000)`), кожну порцію окремою транзакцією. Протермінований ключ, що трапився до
+очищення, видаляється й вважається новим наміром.
+
+###### Перевірка
+
+```powershell
+python web/tools/lab2.py o22
+```
+
+Дослід: 4 повтори того самого ключа (обидва екземпляри) повернули той самий цикл з
+`Idempotent-Replayed: true`, той самий ключ з іншою машиною - 422, без ключа - 400, у базі
+один цикл. Тести - [test_lab2.py](web/tests/test_lab2.py), розділ «О2.2».
+
+##### О2.3. Повтор після втраченої відповіді
+
+Місце відмови `after_commit_before_response` стоїть у `create_cycle` одразу після `COMMIT`
+і до повернення відповіді. Механізм - [docs/FAULTS.md](docs/FAULTS.md): процес атомарно
+видаляє файл `/faults/after_commit_before_response`, пише в журнал `fault.hit` і
+завершується `os._exit(1)`. Каталог `/faults` - спільний том `web-faults` для app-a й app-b,
+`FAULTS=on` задано в [web/compose.yaml](web/compose.yaml); Docker перезапускає процес
+(`restart: unless-stopped`).
+
+```powershell
+docker compose exec app-a touch /faults/after_commit_before_response
+```
+
+```powershell
+docker compose logs app-a app-b | Select-String fault.hit
+```
+
+```powershell
+docker compose exec app-a rm -f /faults/after_commit_before_response
+```
+
+Остання команда вимикає відмову, якщо вона ще не спрацювала.
+
+Дослід (`python web/tools/lab2.py o23`): бронювання машини 4 - nginx повертає 502, бо
+процес завершився після фіксації. Клієнт повторює запит із тим самим ключем, nginx
+спрямовує його на живий екземпляр. Відповідь - збережений 201 з тим самим `id` і
+`Idempotent-Replayed: true`. У базі на машині 4 один цикл `held`, у журналі - рядок `fault.hit`.
+
+##### О2.4. Повторні спроби в клієнті
+
+[api.js](web/frontend/api.js), `createCycle`:
+- ключ (`crypto.randomUUID()`) створюється **один раз на намір** - натискання «Забронювати» -
+  і передається в усіх спробах;
+- повторюються лише невизначені відповіді: мережева помилка, 502/503/504, 429 і 409
+  `idempotency_in_progress`. Остаточні (201, 409 `machine_busy`, 404, 422) - ні;
+- пауза - експоненційна з повним розсіюванням: `random() * min(5000, 300 * 2^(n-1))` мс,
+  але не менша за `Retry-After`;
+- не більше 5 спроб і 15 с загального очікування. Якщо відповідь так і не отримано -
+  `UnknownResultError`.
+
+Сторінка ([app.js](web/frontend/app.js)) показує номер спроби, а після
+`UnknownResultError` - «Результат невідомий» з кнопкою «Повторити з тим самим ключем». Повтор
+безпечний: якщо бронювання вже відбулося, сервер поверне збережений результат.
+
+###### Перевірка
+
+```powershell
+node --test web/frontend/tests/api.test.mjs web/frontend/tests/retry.test.mjs
+```
+
+11 тестів [retry.test.mjs](web/frontend/tests/retry.test.mjs) з підміненими `fetch`, годинником і
+`sleep` (без справжніх пауз).
+
+##### Д2.1. Ліміт частоти змінювальних запитів
+
+Не більше 100 змінювальних запитів (`POST`, `PATCH`) користувача за 10 с (`RATE_LIMIT`,
+`RATE_WINDOW_S`). Лічильник - рядок `rate_limit_window (user_id, window_start)` у
+PostgreSQL, тож він спільний для app-a й app-b. Одна інструкція `INSERT ... ON CONFLICT DO
+UPDATE SET hits = hits + 1 RETURNING hits` - атомарна, без гонки. Перевищення - 429
+`rate_limited` з `Retry-After` до кінця вікна. Читання (`GET`) не обмежується.
+
+Вікно фіксоване: на межі двох вікон можливий сплеск до 2 x 100 запитів. Для пральні це
+прийнятно, бо ліміт захищає від зациклених клієнтів, а не рахує точну частоту.
+
+##### Д2.2. Порівняння двох способів
+
+| Спосіб | Як працює |
+|---|---|
+| `lock` (типовий) | `SELECT ... FOR UPDATE` рядка машини, перевірка, вставка (О2.1) |
+| `conditional` | без блокування: `INSERT ... ON CONFLICT (machine_id) WHERE status IN ('held','running') DO NOTHING RETURNING id` - атомарний умовний запис, захищений частковим унікальним індексом; немає рядка - 409 |
+
+Обидва режими - на однаковому навантаженні з О2.1 (50 одночасних запитів на 10 машин, 3
+повтори, медіана). Результати - розділ 7. Обидва режими зберегли інваріант у кожному
+прогоні. Умовний запис швидший: запити не стають у чергу на рядок машини, конкуренти
+чекають лише на конфлікт в унікальному індексі. Але стан машини він читає без блокування,
+тож між читанням і вставкою комендант може вивести машину з експлуатації (ЛР3), і
+бронювання все одно створиться. Під `FOR UPDATE` перевірка стану машини й вставка циклу
+узгоджені, тому типовий режим - `lock`.
+
+##### Д2.4. Умовна зміна
+
+`PATCH /v1/cycles/{id}` змінює програму циклу `held` (наприклад, `standard_wash` -> `quick_wash`:
+30 хв, 3000 коп.). `GET /v1/cycles/{id}` і відповіді на зміну повертають `ETag: "<version>"`.
+Перевірка версії й запис - одна інструкція:
+
+```sql
+UPDATE cycle AS c SET program = ..., duration_min = ..., price_kopecks = ..., version = c.version + 1
+FROM machine AS m
+WHERE c.id = :id AND c.user_id = :user AND c.version = :if_match
+  AND c.status = 'held' AND c.expires_at > now() AND m.id = c.machine_id AND m.kind = :kind
+RETURNING ...
+```
+
+Якщо жоден рядок не змінено, сервер читає цикл, щоб назвати причину: чужий або
+неіснуючий - 404, інша версія - 412 з актуальним `ETag`, не `held` - 409
+`cycle_not_modifiable`, програма не того типу - 409 `program_machine_mismatch`. Без
+`If-Match` - 428. Нові програми додає [006_more_programs.sql](web/migrations/006_more_programs.sql).
+
+##### Д2.5. Повторне скасування
+
+`POST /v1/cycles/{id}/cancel`: `UPDATE cycle SET status = 'cancelled' ... WHERE status =
+'held' RETURNING ...`. Машина звільняється лише тоді, коли цей `UPDATE` справді змінив рядок,
+і лише якщо в неї немає іншого активного циклу. Повторне скасування рядка не змінює, тож
+машину не чіпає й повертає вже зафіксований стан `cancelled` (200). Скасувати `running`,
+`done`, `expired` - 409 `cycle_not_cancellable`.
+
+Дослід (`python web/tools/lab2.py d25`): студент 1 скасовує бронювання машини 6, студент 2
+бронює її, студент 1 повторює скасування - 200 з тим самим тілом, машина лишилась
+`reserved` за студентом 2.
+
+##### Д2.6. Межі ресурсів
+
+| Межа | Значення | Де | Вичерпання |
+|---|---|---|---|
+| Пул з'єднань на екземпляр | 10, без `max_overflow` (`DB_POOL_SIZE`) | [db.py](web/backend/db.py) | - |
+| Очікування з'єднання з пулу | 5 с (`DB_POOL_TIMEOUT_S`) | [db.py](web/backend/db.py) | 503 `db_pool_exhausted` |
+| Тайм-аут інструкції | 3 с, `SET statement_timeout` на кожному з'єднанні (`DB_STATEMENT_TIMEOUT_MS`) | [db.py](web/backend/db.py) | 503 `db_statement_timeout` |
+| Бюджет запиту | 12 с (`REQUEST_BUDGET_S`) | [middleware.py](web/backend/middleware.py) | 503 `request_budget_exceeded` |
+
+Усі 503 мають `Retry-After: 1`; клієнт О2.4 повторює їх тим самим ключем. Бюджет запиту
+більший за суму очікування з'єднання й тайм-ауту інструкції (5 + 3 + 3 с), тому зазвичай
+спрацьовує точніша причина.
+
+Розрахунок з'єднань (`SHOW max_connections` у `web-postgres` - 100):
+
+| Хто | З'єднань |
+|---|---|
+| app-a, app-b: 2 екземпляри x пул 10 | 20 |
+| web-migrate (лише під час запуску) | 1 |
+| ручні `psql`, сценарії `lab2.py`, тести | до 10 |
+| резерв PostgreSQL для суперкористувача (`superuser_reserved_connections`) | 3 |
+| **Разом** | **34 ≤ 100** |
+
+Тобто можна запустити до 4 екземплярів з тим самим пулом (4 x 10 + 14 = 54) із запасом.
+У DPC окрема база `postgres`, вона цих з'єднань не ділить.
+
+Дослід (`python web/tools/lab2.py d26`): екземпляри перезапускаються з пулом 1, очікуванням
+1 с і тайм-аутом інструкції 1,5 с; інше з'єднання тримає `FOR UPDATE` на машині 1 протягом
+6 с; 12 одночасних бронювань. Результат: 2 x 503 `db_statement_timeout` (по одному на
+екземпляр - ці запити взяли єдине з'єднання й чекали блокування), 10 x 503
+`db_pool_exhausted`, усі з `Retry-After`, найдовша відповідь 1,6 с. Після повернення
+типових параметрів бронювання - 201.
+
+##### Д2.7. План запиту
+
+[plan_d27.py](web/tools/plan_d27.py) створює окрему базу `laundry_plan` у тому самому
+`web-postgres` (демодані не змінюються), застосовує міграції без
+[003_cycle_list_index.sql](web/migrations/003_cycle_list_index.sql), генерує 1000 студентів і
+100 000 циклів (`generate_series`, кожні 7 циклів з однаковим `created_at`) і виконує
+`ANALYZE`. Потім знімає `EXPLAIN (ANALYZE, BUFFERS)` першої й наступної сторінки списку
+О1.5 (`limit 20 + 1`, користувач 42 - 100 циклів), застосовує міграцію 003 з індексом
+`(user_id, created_at DESC, id DESC)`, знову `ANALYZE` і ті самі запити. Послідовне сканування
+не вимикалося.
+
+| Запит | До індексу | Після індексу |
+|---|---|---|
+| Перша сторінка | `Seq Scan` + `Sort` (top-N heapsort): 14,1 мс, 1435 буферів, відкинуто 99 900 рядків | `Index Scan using ix_cycle_user_created`: 0,23 мс, 27 буферів |
+| Наступна сторінка (курсор) | `Seq Scan` + `Sort`: 22,9 мс, 4293 буфери | `Index Scan` (+ `Index Only Scan` у підзапитах, що знаходять пару курсора): 0,53 мс, 75 буферів |
+
+Без індексу база читає всю таблицю (1429 сторінок), відкидає 99 900 чужих рядків і
+сортує решту. З індексом рядки користувача вже лежать у потрібному порядку: база
+читає перші 21 запис індексу й зупиняється (`Limit`). Кількість прочитаних сторінок
+більше не залежить від розміру таблиці, лише від `limit`. Повні плани - у
+[web/results/d27-plan/](web/results/d27-plan/).
+
+```powershell
+python web/tools/plan_d27.py
+```
 
 #### ЛР3. Вхід і доступ
 
@@ -829,7 +1114,34 @@ python -m pytest api/tests -q
 
 | Дослід | Режим і команда | Що видно / посилання на результат |
 |---|---|---|
+| Одночасні бронювання (Web О2.1) | `python web/tools/lab2.py o21` | 50 запитів на 10 машин через обидва екземпляри: 10 x 201, 40 x 409, у базі по одному активному циклу на машину. [o21-concurrent-booking.json](web/results/lab2/o21-concurrent-booking.json) |
+| Ідемпотентність (Web О2.2) | `python web/tools/lab2.py o22` | Повтори ключа на обох екземплярах - той самий цикл, інше тіло - 422, без ключа - 400. [o22-idempotency.json](web/results/lab2/o22-idempotency.json) |
+| Втрачена відповідь (Web О2.3) | `python web/tools/lab2.py o23` | 502, потім збережений 201 через інший екземпляр; один цикл; `fault.hit` у журналі. [o23-lost-response.json](web/results/lab2/o23-lost-response.json) |
+| Ліміт частоти (Web Д2.1) | `python web/tools/lab2.py d21` | 130 змін за вікно: 100 пропущено, 30 x 429 з `Retry-After`. [d21-rate-limit.json](web/results/lab2/d21-rate-limit.json) |
+| Блокування чи умовний запис (Web Д2.2) | `python web/tools/lab2.py d22` (перезапускає app-a, app-b з `BOOKING_MODE=lock` і `conditional`) | Обидва зберігають інваріант; `lock`: p50 458 мс, p95 665 мс, 70 зап/с; `conditional`: p50 400 мс, p95 525 мс, 89 зап/с. [d22-two-ways.json](web/results/lab2/d22-two-ways.json) |
+| Умовна зміна й повторне скасування (Web Д2.4, Д2.5) | `python web/tools/lab2.py d24 d25` | 428 / 200 / 412; повторне скасування не звільняє машину вдруге. [d24-if-match.json](web/results/lab2/d24-if-match.json), [d25-repeat-cancel.json](web/results/lab2/d25-repeat-cancel.json) |
+| Межі ресурсів (Web Д2.6) | `python web/tools/lab2.py d26` (перезапускає app-a, app-b з пулом 1) | 2 x 503 `db_statement_timeout`, 10 x 503 `db_pool_exhausted`, усі з `Retry-After`. [d26-resource-limits.json](web/results/lab2/d26-resource-limits.json) |
+| План запиту (Web Д2.7) | `python web/tools/plan_d27.py` | 100 000 циклів: `Seq Scan` + `Sort` 14,1 мс / 1435 буферів -> `Index Scan` 0,23 мс / 27 буферів. [web/results/d27-plan/](web/results/d27-plan/) |
 | Заповнена черга (DPC О1.2) | Із кореня проєкту: `docker compose up -d --build postgres migrate api`, далі `python3 tools/workload/o12_queue_full.py --base http://localhost:8000 --token dev-token --clients 20 --seconds 30 --run 14` | Черга заповнилася до 50 і жодного разу не перевищила 50; 600 відповідей 429, усі з `Retry-After`; p95 `/health` - 7,8 мс. Файли в [results/o12-queue-full/](results/o12-queue-full/) |
+
+Сценарії Web ЛР2 - [web/tools/lab2.py](web/tools/lab2.py), лише стандартна бібліотека Python.
+Умови: стенд із кореня (`docker compose up -d --build`), Windows 11, Rancher Desktop
+(WSL, 18 ядер, 16 ГБ), PostgreSQL 17, демодані з `002_seed_data.sql`, гілка `web/lab2`.
+`python web/tools/lab2.py` запускає О2.1, О2.2, О2.3, Д2.1, Д2.4, Д2.5, `--full` - ще й
+Д2.2 і Д2.6, що перезапускають екземпляри з іншими параметрами й наприкінці повертають
+типові. Код виходу 0 - лише якщо всі перевірки пройдено. Сценарії скидають бронювання
+демоданих (усі `held` -> `cancelled`).
+
+Докладний опис досліду «Блокування чи умовний запис».
+
+| Поле | Зміст |
+|---|---|
+| Пункт і твердження | Web Д2.2. Обидва способи зберігають інваріант «машина в одному циклі»; порівнюються затримка й пропускна здатність |
+| Версія й умови | Гілка `web/lab2`; app-a, app-b за nginx, `RATE_LIMIT=0` (ліміт частоти не втручається), пул 10, умови вище |
+| Відтворення | `python web/tools/lab2.py d22`. Для кожного режиму 3 раунди: скидання бронювань, 50 потоків (10 машин x 5 запитів, студенти 1 і 2, різні ключі) стартують через бар'єр |
+| Прогноз | Обидва дадуть рівно 10 x 201. Умовний запис швидший, бо запити до однієї машини не стоять у черзі на `FOR UPDATE` |
+| Вимірювання (медіана 3 раундів) | `lock`: 10 x 201 і 40 x 409 у кожному раунді, p50 458 мс, p95 665 мс, 70 зап/с. `conditional`: те саме за кодами, p50 400 мс, p95 525 мс, 89 зап/с |
+| Висновок | Інваріант тримають обидва. Умовний запис на ~13 % швидший за p50 і ~27 % за пропускною здатністю. Основний режим - `lock` (обґрунтування - О2.1, Д2.2). Абсолютні затримки великі, бо 50 запитів одночасно обробляє один процес uvicorn на кожному екземплярі; один запит без конкурентів через nginx займає 30-45 мс |
 
 Докладний опис досліду «Заповнена черга».
 
@@ -857,15 +1169,42 @@ python -m pytest api/tests -q
 О1.2 не вимагається. Дослід використовує один екземпляр api; місткість рахується для кожного
 процесу окремо.
 
-Якщо інші виконані пункти передбачають керовані відмови, їхні
-результати описуються окремо.
+**Web ЛР2.** Інваріант «машина в одному циклі» тримається на рівні бази (блокування рядка й
+частковий унікальний індекс), тож не залежить від кількості екземплярів. Перевірено два
+екземпляри й до 50 одночасних запитів на одному комп'ютері. Ідемпотентність гарантована
+24 години (`IDEMPOTENCY_TTL_H`): повтор із тим самим ключем пізніше вважається новим наміром.
+Ключ діє в межах користувача, тому повтор від іншого користувача з тим самим ключем -
+окреме бронювання. Ліміт частоти має фіксоване вікно: на межі вікон можливий сплеск до 2x.
+Ліміт потужності поверху (інваріант 2) у Web не перевіряється, це зона DPC.
+
+Керована відмова Web `after_commit_before_response` (О2.3):
+
+```powershell
+docker compose exec app-a touch /faults/after_commit_before_response
+```
+
+Будь-яке бронювання на будь-якому екземплярі (том `/faults` спільний) завершує процес після
+`COMMIT`. Спрацювання видно за рядком `fault.hit`:
+
+```powershell
+docker compose logs app-a app-b | Select-String fault.hit
+```
+
+Вимкнути, якщо ще не спрацювала:
+
+```powershell
+docker compose exec app-a rm -f /faults/after_commit_before_response
+```
+
+Відновлення не потрібне: Docker перезапускає процес (`restart: unless-stopped`), прапорець уже
+видалено, а повтор із тим самим ключем повертає збережену відповідь.
 
 ## 9. Внесок учасників
 
 | Учасник | Реалізовані пункти й виконані досліди |
 |---|---|
 | Катерина Сорокіна | Підготовка проєкту, Web: LB1: О1.1, О1.2; DPC: LB1: O1.1|
-| Єлизавета Щирова | Web О1.3, О1.5 | - |
+| Єлизавета Щирова | Web О1.3, О1.5; Web ЛР2: О2.1-О2.4, Д2.1, Д2.2, Д2.4-Д2.7 і всі досліди ЛР2; DPC О1.3, О1.5 | - |
 | Марія Коростильова | Web О1.6, О1.7 (і Д1.2: клієнт на JavaScript); DPC О1.2, дослід «Заповнена черга» | - |
 | Ангеліна Болібок | - | - |
 

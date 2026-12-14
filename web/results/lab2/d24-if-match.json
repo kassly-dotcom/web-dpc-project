@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "etag_before": "\"1\"",
+  "without_if_match": 428,
+  "with_current_etag": {
+    "status": 200,
+    "etag": "\"2\"",
+    "program": "quick_wash"
+  },
+  "with_stale_etag": {
+    "status": 412,
+    "etag": "\"2\""
+  },
+  "summary": "без If-Match -> 428; If-Match \"1\" -> 200 (ETag \"2\"); той самий застарілий -> 412"
+}

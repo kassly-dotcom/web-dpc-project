@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "codes": {
+    "503 db_statement_timeout": 2,
+    "503 db_pool_exhausted": 10
+  },
+  "max_ms": 1587.2,
+  "max_connections": 100,
+  "after_restore": 201,
+  "summary": "пул 1, блокування 6 с: {'503 db_statement_timeout': 2, '503 db_pool_exhausted': 10}; найдовша відповідь 1587 мс; після відновлення -> 201"
+}

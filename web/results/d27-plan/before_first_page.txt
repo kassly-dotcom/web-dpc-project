@@ -1,0 +1,20 @@
+SELECT id, machine_id, program, duration_min, status, version, price_kopecks, created_at, expires_at, started_at, finished_at FROM cycle WHERE user_id = 42 ORDER BY created_at DESC, id DESC LIMIT 21;
+
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2681.70..2681.75 rows=21 width=81) (actual time=13.972..13.978 rows=21 loops=1)
+   Buffers: shared hit=1435
+   ->  Sort  (cost=2681.70..2681.95 rows=100 width=81) (actual time=13.968..13.971 rows=21 loops=1)
+         Sort Key: created_at DESC, id DESC
+         Sort Method: top-N heapsort  Memory: 30kB
+         Buffers: shared hit=1435
+         ->  Seq Scan on cycle  (cost=0.00..2679.00 rows=100 width=81) (actual time=0.111..12.352 rows=100 loops=1)
+               Filter: (user_id = 42)
+               Rows Removed by Filter: 99900
+               Buffers: shared hit=1429
+ Planning:
+   Buffers: shared hit=135
+ Planning Time: 1.107 ms
+ Execution Time: 14.056 ms
+(14 rows)
+

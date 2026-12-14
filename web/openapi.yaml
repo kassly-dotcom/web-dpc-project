@@ -1,10 +1,10 @@
-# О1.3. Контракт API Web-частини (ЛР1) — «Пральня гуртожитку» (C27).
+# О1.3. Контракт API Web-частини (ЛР1, ЛР2) — «Пральня гуртожитку» (C27).
 # Підхід contract-first: спочатку цей документ, потім сервер (web/backend) і клієнт.
 # Перевірка лінтером: npx @redocly/cli@2.75.0 lint web/openapi.yaml
 openapi: 3.1.0
 info:
   title: Dormitory Laundry — Web API
-  version: 1.0.0
+  version: 2.0.0
   license:
     name: MIT
     identifier: MIT
@@ -28,6 +28,17 @@ info:
     Клієнт приймає рішення за `status` і `code`, а не за текстом `detail`.
 
     **Журнал.** Кожна відповідь містить заголовок `X-Request-ID`.
+
+    **Повторення запитів (ЛР2).** Бронювання вимагає заголовка `Idempotency-Key`: один ключ
+    на намір користувача, той самий у всіх спробах. Сервер зберігає ключ, відбиток тіла й
+    відповідь у тій самій транзакції, що й бронювання, на 24 години; повтор повертає збережену
+    відповідь із заголовком `Idempotent-Replayed: true` без другого бронювання.
+
+    **Умовна зміна (ЛР2).** `ETag` циклу — його версія (`"3"`). Зміна програми вимагає
+    `If-Match` з поточним ETag: застаріла версія — 412, без заголовка — 428.
+
+    **Перевантаження (ЛР2).** 429 (ліміт частоти) і 503 (вичерпано пул з'єднань, тайм-аут
+    інструкції чи бюджет запиту) містять `Retry-After`; запит можна повторити з тим самим ключем.
 servers:
   - url: http://localhost:8000
     description: Локальний запуск (uvicorn або nginx із docker compose)
@@ -100,13 +111,22 @@ paths:
   /v1/cycles:
     post:
       operationId: createCycle
-      summary: Забронювати машину (головна операція ЛР1)
+      summary: Забронювати машину (головна операція)
       description: |
         Створює цикл у стані `held` на 10 хвилин. Перевірка стану машини і запис циклу
         виконуються в одній транзакції; відповідь надсилається лише після фіксації.
 
-        Інваріант: машина має не більше одного активного циклу (`held` або `running`).
+        Інваріант: машина має не більше одного активного циклу (`held` або `running`),
+        зокрема за одночасних запитів через різні екземпляри (О2.1).
+
+        Ідемпотентність (О2.2): `Idempotency-Key` обов'язковий (немає — 400). Повтор із тим
+        самим ключем і тим самим тілом повертає ту саму відповідь (і 201, і предметну відмову
+        409); з іншим тілом — 422 `idempotency_key_reused`; ключ ще обробляється іншим
+        запитом — 409 `idempotency_in_progress` з `Retry-After`. Помилка схеми (422
+        `validation_error`) не зберігається.
       tags: [cycles]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -133,6 +153,10 @@ paths:
               schema:
                 type: string
               example: /v1/cycles/42
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/IdempotentReplayed"
             X-Request-ID:
               $ref: "#/components/headers/XRequestId"
           content:
@@ -152,6 +176,10 @@ paths:
           $ref: "#/components/responses/MachineBusy"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     get:
       operationId: listCycles
@@ -246,18 +274,13 @@ paths:
       description: Чужий цикл відповідає так само, як неіснуючий (404), щоб не розкривати чужих даних.
       tags: [cycles]
       parameters:
-        - name: cycle_id
-          in: path
-          required: true
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 64
-          example: "42"
+        - $ref: "#/components/parameters/CycleId"
       responses:
         "200":
-          description: Цикл
+          description: Цикл; `ETag` — його поточна версія для `If-Match`
           headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
             X-Request-ID:
               $ref: "#/components/headers/XRequestId"
           content:
@@ -271,6 +294,108 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/CycleNotFound"
+
+    patch:
+      operationId: changeCycleProgram
+      summary: Змінити програму заброньованого циклу (умовна зміна, Д2.4)
+      description: |
+        Змінює програму циклу в стані `held` (тривалість і вартість — за новою програмою).
+        Потрібен `If-Match` із поточним `ETag` циклу. Перевірка версії й запис виконуються
+        однією інструкцією `UPDATE ... WHERE version = <If-Match>`: якщо цикл тим часом
+        змінили, відповідь — 412 з актуальним `ETag`; без заголовка — 428.
+      tags: [cycles]
+      parameters:
+        - $ref: "#/components/parameters/CycleId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/CyclePatch"
+            examples:
+              quick:
+                summary: Коротке прання замість стандартного
+                value:
+                  program: quick_wash
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CyclePatch"
+            examples:
+              quick:
+                summary: Коротке прання замість стандартного
+                value:
+                  program: quick_wash
+      responses:
+        "200":
+          description: Програму змінено; версія зросла на 1
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cycle"
+              examples:
+                changed:
+                  $ref: "#/components/examples/CycleQuick"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/CycleNotFound"
+        "409":
+          $ref: "#/components/responses/CycleConflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /v1/cycles/{cycle_id}/cancel:
+    post:
+      operationId: cancelCycle
+      summary: Скасувати бронювання (Д2.5)
+      description: |
+        `held` → `cancelled`, машина знову `available`. Повторне скасування повертає вже
+        зафіксований стан `cancelled` (200) і не звільняє машину вдруге — навіть якщо її вже
+        забронював інший користувач. Скасувати можна лише `held`; інший стан — 409.
+      tags: [cycles]
+      parameters:
+        - $ref: "#/components/parameters/CycleId"
+      responses:
+        "200":
+          description: Цикл скасовано (зараз або раніше)
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cycle"
+              examples:
+                cancelled:
+                  $ref: "#/components/examples/CycleCancelled"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/CycleNotFound"
+        "409":
+          $ref: "#/components/responses/CycleConflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -286,8 +411,53 @@ components:
       schema:
         type: string
       example: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    ETag:
+      description: Поточна версія циклу (сильний валідатор) для `If-Match`.
+      schema:
+        type: string
+      example: '"1"'
+    IdempotentReplayed:
+      description: "`true`, якщо це збережена відповідь на повтор із тим самим `Idempotency-Key`."
+      schema:
+        type: string
+        enum: ["true"]
+    RetryAfter:
+      description: Через скільки секунд можна повторити запит.
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
 
   parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Ключ наміру: клієнт створює його один раз (напр. UUID) і передає в усіх спробах того
+        самого бронювання. Область ключа — користувач і операція. Строк дії — 24 години.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+      example: 8e2b6c1a-5d4f-4e3a-9b7c-1f2e3d4c5b6a
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: Поточний `ETag` циклу. Без заголовка — 428, застаріла версія — 412.
+      schema:
+        type: string
+      example: '"1"'
+    CycleId:
+      name: cycle_id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+      example: "42"
     Limit:
       name: limit
       in: query
@@ -358,11 +528,13 @@ components:
 
     Program:
       type: string
-      enum: [standard_wash, standard_dry]
+      enum: [standard_wash, quick_wash, standard_dry, quick_dry]
       description: |
-        Програма циклу (навчальні припущення):
-        `standard_wash` — 2000 Вт, 60 хв, 5000 коп.;
-        `standard_dry` — 2000 Вт, 45 хв, 4000 коп.
+        Програма циклу (навчальні припущення; потужність — потужність машини, 2000 Вт):
+        `standard_wash` — пральна, 60 хв, 5000 коп.;
+        `quick_wash` — пральна, 30 хв, 3000 коп.;
+        `standard_dry` — сушильна, 45 хв, 4000 коп.;
+        `quick_dry` — сушильна, 25 хв, 2500 коп.
 
     CycleStatus:
       type: string
@@ -377,6 +549,14 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+        program:
+          $ref: "#/components/schemas/Program"
+
+    CyclePatch:
+      type: object
+      additionalProperties: false
+      required: [program]
+      properties:
         program:
           $ref: "#/components/schemas/Program"
 
@@ -495,9 +675,40 @@ components:
         started_at: null
         finished_at: null
 
+    CycleQuick:
+      summary: Програму змінено з If-Match "1"
+      value:
+        id: "42"
+        machine_id: "1"
+        program: quick_wash
+        duration_min: 30
+        status: held
+        version: 2
+        price_kopecks: 3000
+        currency: UAH
+        created_at: "2026-11-18T18:05:00Z"
+        expires_at: "2026-11-18T18:15:00Z"
+        started_at: null
+        finished_at: null
+    CycleCancelled:
+      summary: Скасований цикл
+      value:
+        id: "42"
+        machine_id: "1"
+        program: standard_wash
+        duration_min: 60
+        status: cancelled
+        version: 2
+        price_kopecks: 5000
+        currency: UAH
+        created_at: "2026-11-18T18:05:00Z"
+        expires_at: "2026-11-18T18:15:00Z"
+        started_at: null
+        finished_at: null
+
   responses:
     BadRequest:
-      description: Тіло не є коректним JSON; нічого не змінено
+      description: Тіло не є коректним JSON або немає `Idempotency-Key`; нічого не змінено
       content:
         application/problem+json:
           schema:
@@ -510,6 +721,14 @@ components:
                 status: 400
                 detail: "Expecting ',' delimiter: line 1 column 22"
                 code: malformed_json
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+            missingKey:
+              value:
+                type: https://laundry.example.test/problems/idempotency-key-required
+                title: Idempotency-Key is required
+                status: 400
+                detail: Send the same Idempotency-Key in every attempt of one booking
+                code: idempotency_key_required
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
     BadCursor:
       description: Курсор пошкоджено або підроблено; нічого не прочитано
@@ -572,6 +791,15 @@ components:
                 errors:
                   - field: query.limit
                     message: Input should be less than or equal to 50
+            keyReused:
+              summary: Той самий Idempotency-Key з іншим тілом
+              value:
+                type: https://laundry.example.test/problems/idempotency-key-reused
+                title: Idempotency-Key reused
+                status: 422
+                detail: This key was already used for a different request body
+                code: idempotency_key_reused
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
     MachineNotFound:
       description: Машини з таким `machine_id` немає
       content:
@@ -602,7 +830,13 @@ components:
                 code: cycle_not_found
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
     MachineBusy:
-      description: Машину не можна забронювати (зайнята, поза обслуговуванням або програма не підходить до типу); нового бронювання немає
+      description: |
+        Машину не можна забронювати (зайнята, поза обслуговуванням або програма не підходить
+        до типу) — нового бронювання немає; або запит із цим `Idempotency-Key` ще
+        обробляється (`idempotency_in_progress`, є `Retry-After`).
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
       content:
         application/problem+json:
           schema:
@@ -634,4 +868,113 @@ components:
                 status: 409
                 detail: Program standard_dry cannot be used with washer
                 code: program_machine_mismatch
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+            inProgress:
+              summary: Запит із цим ключем ще обробляється
+              value:
+                type: https://laundry.example.test/problems/idempotency-in-progress
+                title: Request is still being processed
+                status: 409
+                detail: A request with this Idempotency-Key is in progress; retry later
+                code: idempotency_in_progress
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    CycleConflict:
+      description: Цикл у стані, що не дозволяє дію, або програма не підходить до типу машини
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            notModifiable:
+              value:
+                type: https://laundry.example.test/problems/cycle-not-modifiable
+                title: Cycle cannot be changed
+                status: 409
+                detail: "Only a held cycle can change its program (status: cancelled)"
+                code: cycle_not_modifiable
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+            notCancellable:
+              value:
+                type: https://laundry.example.test/problems/cycle-not-cancellable
+                title: Cycle cannot be cancelled
+                status: 409
+                detail: "Only a held cycle can be cancelled (status: expired)"
+                code: cycle_not_cancellable
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    PreconditionFailed:
+      description: "`If-Match` не збігається з поточною версією; нічого не змінено"
+      headers:
+        ETag:
+          $ref: "#/components/headers/ETag"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            stale:
+              value:
+                type: https://laundry.example.test/problems/precondition-failed
+                title: Precondition failed
+                status: 412
+                detail: 'Cycle changed: current ETag is "2"'
+                code: precondition_failed
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    PreconditionRequired:
+      description: Немає `If-Match`; зміна наосліп заборонена
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            missing:
+              value:
+                type: https://laundry.example.test/problems/precondition-required
+                title: Precondition required
+                status: 428
+                detail: Send If-Match with the current ETag of the cycle
+                code: precondition_required
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    RateLimited:
+      description: Перевищено ліміт змінювальних запитів користувача (спільний для екземплярів)
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            limited:
+              value:
+                type: https://laundry.example.test/problems/rate-limited
+                title: Too many requests
+                status: 429
+                detail: At most 100 changing requests per 10 s
+                code: rate_limited
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    ServiceUnavailable:
+      description: Вичерпано ресурси екземпляра; запит можна повторити з тим самим ключем
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            poolExhausted:
+              value:
+                type: https://laundry.example.test/problems/db-pool-exhausted
+                title: Service overloaded
+                status: 503
+                detail: No free database connection; try again later
+                code: db_pool_exhausted
+                request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+            statementTimeout:
+              value:
+                type: https://laundry.example.test/problems/db-statement-timeout
+                title: Service unavailable
+                status: 503
+                detail: Database statement took too long
+                code: db_statement_timeout
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f

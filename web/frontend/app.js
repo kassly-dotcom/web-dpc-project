@@ -1,7 +1,10 @@
 // О1.7. Інтерфейс клієнта: машини, бронювання (головна операція О1.4), показ результату,
 // помилки у форматі Problem Details і читання всіх сторінок списку (О1.5).
 
-import {createApi, DEFAULT_API, describeProblem, NetworkError, Problem, PROGRAM_FOR_KIND} from "./api.js";
+import {
+    createApi, DEFAULT_API, describeProblem, NetworkError, Problem, PROGRAM_FOR_KIND, PROGRAMS_FOR_KIND,
+    UnknownResultError,
+} from "./api.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -66,6 +69,8 @@ function showError(error) {
                 el("ul", {}, ...b.errors.map((e) => el("li", {}, `${e.field}: ${e.message}`))));
         }
         showResult(box);
+    } else if (error instanceof UnknownResultError) {
+        showUnknown(error);
     } else if (error instanceof NetworkError) {
         showResult(el("div", {className: "problem"}, el("h3", {}, "Немає зв'язку"), el("p", {}, error.message)));
     } else {
@@ -73,14 +78,34 @@ function showError(error) {
     }
 }
 
-function showBooked({cycle, location, requestId, instance}) {
+// О2.4. Остаточної відповіді немає: бронювання могло відбутися. Повторюємо ТОЙ САМИЙ намір
+// тим самим ключем - сервер поверне збережений результат, а не створить другий цикл.
+let unknownIntent = null;
+
+function showUnknown(error) {
+    const retry = el("button", {type: "button", textContent: "Повторити з тим самим ключем"});
+    retry.onclick = () => withButton(retry, () => book(unknownIntent.machineId, unknownIntent.program, error.key));
+    const last = error.lastError;
+    showResult(el("div", {className: "problem"},
+        el("h3", {}, "Результат невідомий"),
+        el("p", {}, "Сервер не дав остаточної відповіді. Машину могло бути заброньовано — ",
+            "перевірте «Мої цикли» або повторіть запит із тим самим ключем (другого бронювання не буде)."),
+        details([
+            ["Idempotency-Key", error.key], ["спроб", error.attempts],
+            ["остання помилка", last instanceof Problem ? `${last.status} ${last.code ?? ""}` : last?.message],
+        ]),
+        retry,
+    ));
+}
+
+function showBooked({cycle, location, requestId, instance, key, replayed}) {
     showResult(el("div", {className: "ok"},
-        el("h3", {}, `Машину ${cycle.machine_id} заброньовано`),
+        el("h3", {}, `Машину ${cycle.machine_id} заброньовано${replayed ? " (збережений результат повтору)" : ""}`),
         el("p", {}, "Бронювання діє 10 хвилин — до ", el("strong", {}, fmtTime(cycle.expires_at)), ` (${ZONE}).`),
         details([
             ["цикл", cycle.id], ["стан", STATUS[cycle.status] ?? cycle.status], ["програма", cycle.program],
             ["тривалість", `${cycle.duration_min} хв`], ["вартість", fmtMoney(cycle.price_kopecks, cycle.currency)],
-            ["Location", location], ["екземпляр", instance], ["request_id", requestId],
+            ["Location", location], ["екземпляр", instance], ["request_id", requestId], ["Idempotency-Key", key],
         ]),
     ));
 }
@@ -98,10 +123,42 @@ async function withButton(button, action) {
     }
 }
 
-async function book(machineId, program) {
-    const reply = await api().createCycle(machineId, program);
+async function book(machineId, program, key) {
+    unknownIntent = {machineId, program};
+    const reply = await api().createCycle(machineId, program, {
+        key,
+        onAttempt: (n, k) => { if (n > 1) $("result").textContent = `Спроба ${n} з ключем ${k}…`; },
+    });
     showBooked(reply);
     await Promise.allSettled([loadMachines(), loadCycles()]);
+}
+
+// Д2.4: зміна програми - спершу читаємо цикл (ETag), потім PATCH з If-Match.
+async function changeProgram(cycle, program) {
+    const current = await api().getCycle(cycle.id);
+    const changed = await api().changeProgram(cycle.id, program, current.etag);
+    showResult(el("div", {className: "ok"}, el("h3", {}, `Цикл ${changed.id}: програма ${changed.program}`),
+        details([["тривалість", `${changed.duration_min} хв`], ["вартість", fmtMoney(changed.price_kopecks)],
+            ["ETag", changed.etag]])));
+    await loadCycles();
+}
+
+// Д2.5: скасування; повторне натискання поверне той самий стан cancelled.
+async function cancel(cycle) {
+    const cancelled = await api().cancelCycle(cycle.id);
+    showResult(el("div", {className: "ok"}, el("h3", {}, `Цикл ${cancelled.id} скасовано`)));
+    await Promise.allSettled([loadMachines(), loadCycles()]);
+}
+
+function cycleActions(c) {
+    if (c.status !== "held") return "";
+    const kind = c.program.endsWith("_dry") ? "dryer" : "washer";
+    const other = PROGRAMS_FOR_KIND[kind].find((p) => p !== c.program);
+    const change = el("button", {type: "button", className: "secondary", textContent: `→ ${other}`});
+    change.onclick = () => withButton(change, () => changeProgram(c, other));
+    const stop = el("button", {type: "button", className: "secondary", textContent: "Скасувати"});
+    stop.onclick = () => withButton(stop, () => cancel(c));
+    return el("span", {}, change, " ", stop);
 }
 
 async function loadMachines() {
@@ -128,7 +185,7 @@ async function loadCycles() {
     $("cycles").tBodies[0].replaceChildren(...items.map((c) => el("tr", {},
         el("td", {}, c.id), el("td", {}, c.machine_id), el("td", {}, c.program), el("td", {}, badge(c.status)),
         el("td", {}, fmtMoney(c.price_kopecks, c.currency)), el("td", {}, fmtTime(c.created_at)),
-        el("td", {}, fmtTime(c.expires_at)),
+        el("td", {}, fmtTime(c.expires_at)), el("td", {}, cycleActions(c)),
     )));
 }
 

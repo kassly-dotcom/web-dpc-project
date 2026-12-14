@@ -6,6 +6,12 @@
 // - помилки — Problem Details (application/problem+json); рішення за status і code;
 // - у відповідях можуть з'явитися нові поля — клієнт бере лише відомі (pickCycle, pickMachine);
 // - список циклів читається сторінками за next_cursor, доки він не стане null.
+//
+// ЛР2, О2.4. Повторні спроби бронювання: ОДИН ключ Idempotency-Key на намір користувача
+// (на одне натискання «Забронювати»), той самий у всіх спробах. Пауза росте експоненційно
+// з випадковим розсіюванням (full jitter) і не менша за Retry-After; кількість спроб і загальний
+// час обмежені. Якщо остаточної відповіді так і не отримано - UnknownResultError
+// («результат невідомий»): бронювання могло відбутися, тож повторювати треба з тим самим ключем.
 
 export const DEFAULT_API = "http://localhost:8080"; // nginx із web/compose.yaml
 
@@ -24,6 +30,42 @@ export class Problem extends Error {
 
 export class NetworkError extends Error {}
 
+/** Остаточну відповідь не отримано: бронювання могло як відбутися, так і ні. */
+export class UnknownResultError extends Error {
+    constructor(key, attempts, lastError) {
+        super("Результат невідомий");
+        this.key = key;
+        this.attempts = attempts;
+        this.lastError = lastError;
+    }
+}
+
+export const RETRY = {maxAttempts: 5, totalMs: 15000, baseMs: 300, capMs: 5000};
+
+/** Чи можна повторити спробу з тим самим ключем: збій мережі, перевантаження, «ще обробляється». */
+export function isRetryable(error) {
+    if (error instanceof NetworkError) return true;
+    if (!(error instanceof Problem)) return false;
+    if ([429, 502, 503, 504].includes(error.status)) return true;
+    return error.status === 409 && error.code === "idempotency_in_progress";
+}
+
+/** Пауза перед спробою attempt (1, 2, ...): full jitter у межах base·2^(attempt-1), не більше cap,
+ * але не менше за Retry-After сервера. */
+export function backoffMs(attempt, retryAfterS = null, {baseMs = RETRY.baseMs, capMs = RETRY.capMs, random = Math.random} = {}) {
+    const ceiling = Math.min(capMs, baseMs * 2 ** (attempt - 1));
+    const jittered = Math.floor(random() * ceiling);
+    const serverMin = retryAfterS == null ? 0 : retryAfterS * 1000;
+    return Math.max(jittered, serverMin);
+}
+
+const parseRetryAfter = (value) => {
+    const seconds = Number(value);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+};
+
+export const newKey = () => globalThis.crypto.randomUUID();
+
 const CYCLE_FIELDS = [
     "id", "machine_id", "program", "duration_min", "status", "version",
     "price_kopecks", "currency", "created_at", "expires_at", "started_at", "finished_at",
@@ -36,14 +78,19 @@ const pick = (fields) => (obj) => Object.fromEntries(fields.map((f) => [f, obj?.
 export const pickCycle = pick(CYCLE_FIELDS);
 export const pickMachine = pick(MACHINE_FIELDS);
 
-/** Програма за типом машини (навчальні параметри О1.4). */
+/** Програма за типом машини (навчальні параметри О1.4) і програми на вибір (Д2.4). */
 export const PROGRAM_FOR_KIND = {washer: "standard_wash", dryer: "standard_dry"};
+export const PROGRAMS_FOR_KIND = {washer: ["standard_wash", "quick_wash"], dryer: ["standard_dry", "quick_dry"]};
 
-export function createApi({baseUrl = DEFAULT_API, userId, fetchImpl = globalThis.fetch} = {}) {
+export function createApi({
+    baseUrl = DEFAULT_API, userId, fetchImpl = globalThis.fetch,
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now = () => Date.now(), random = Math.random, retry = RETRY,
+} = {}) {
     const base = baseUrl.replace(/\/+$/, "");
 
-    async function request(method, path, {json, rawBody} = {}) {
-        const headers = {};
+    async function request(method, path, {json, rawBody, headers: extra = {}} = {}) {
+        const headers = {...extra};
         if (userId) headers["X-User-Id"] = String(userId);
         let body;
         if (rawBody !== undefined) {
@@ -70,7 +117,9 @@ export function createApi({baseUrl = DEFAULT_API, userId, fetchImpl = globalThis
             const problem = data && typeof data === "object"
                 ? data
                 : {title: `HTTP ${reply.status}`, status: reply.status, detail: String(data ?? "").slice(0, 200)};
-            throw new Problem(reply.status, problem, requestId);
+            const error = new Problem(reply.status, problem, requestId);
+            error.retryAfter = parseRetryAfter(reply.headers.get("retry-after"));
+            throw error;
         }
         return {
             status: reply.status,
@@ -78,7 +127,30 @@ export function createApi({baseUrl = DEFAULT_API, userId, fetchImpl = globalThis
             location: reply.headers.get("location"),
             requestId,
             instance: reply.headers.get("x-instance"),
+            etag: reply.headers.get("etag"),
+            replayed: reply.headers.get("idempotent-replayed") === "true",
         };
+    }
+
+    /** Повторює один запит із тим самим ключем, доки не буде остаточної відповіді. */
+    async function withRetries(send, key, onAttempt) {
+        const started = now();
+        let lastError = null;
+        for (let attempt = 1; attempt <= retry.maxAttempts; attempt += 1) {
+            onAttempt?.(attempt, key);
+            try {
+                return await send();
+            } catch (error) {
+                if (!isRetryable(error)) throw error; // остаточна відповідь сервера (201, 409 busy, 422...)
+                lastError = error;
+            }
+            if (attempt === retry.maxAttempts) break;
+            const wait = backoffMs(attempt, lastError.retryAfter ?? null,
+                {baseMs: retry.baseMs, capMs: retry.capMs, random});
+            if (now() - started + wait > retry.totalMs) break; // загальний час вичерпано
+            await sleep(wait);
+        }
+        throw new UnknownResultError(key, retry.maxAttempts, lastError);
     }
 
     return {
@@ -91,13 +163,30 @@ export function createApi({baseUrl = DEFAULT_API, userId, fetchImpl = globalThis
             return (reply.data.items ?? []).map(pickMachine);
         },
 
-        async createCycle(machineId, program) {
-            const reply = await request("POST", "/v1/cycles", {json: {machine_id: String(machineId), program}});
-            return {...reply, cycle: pickCycle(reply.data)};
+        /** Бронювання (О1.4) з ключем ідемпотентності й повторами (О2.4). Ключ можна передати,
+         * щоб повторити той самий намір після «результат невідомий». */
+        async createCycle(machineId, program, {key = newKey(), onAttempt} = {}) {
+            const json = {machine_id: String(machineId), program};
+            const reply = await withRetries(
+                () => request("POST", "/v1/cycles", {json, headers: {"Idempotency-Key": key}}), key, onAttempt);
+            return {...reply, key, cycle: pickCycle(reply.data)};
         },
 
         async getCycle(id) {
             const reply = await request("GET", `/v1/cycles/${encodeURIComponent(id)}`);
+            return {...pickCycle(reply.data), etag: reply.etag};
+        },
+
+        /** Д2.4. Зміна програми з If-Match: застаріла версія - Problem 412. */
+        async changeProgram(id, program, etag) {
+            const reply = await request("PATCH", `/v1/cycles/${encodeURIComponent(id)}`,
+                {json: {program}, headers: etag ? {"If-Match": etag} : {}});
+            return {...pickCycle(reply.data), etag: reply.etag};
+        },
+
+        /** Д2.5. Скасування; повторне повертає вже зафіксований стан. */
+        async cancelCycle(id) {
+            const reply = await request("POST", `/v1/cycles/${encodeURIComponent(id)}/cancel`);
             return pickCycle(reply.data);
         },
 
@@ -141,6 +230,14 @@ export const MESSAGES = {
     malformed_json: "Тіло запиту не є коректним JSON.",
     invalid_cursor: "Курсор сторінки пошкоджено — почніть список спочатку.",
     unauthorized: "Користувача не вказано або не знайдено.",
+    idempotency_key_reused: "Цей ключ уже використано для іншого запиту.",
+    idempotency_in_progress: "Запит ще обробляється — спробуйте за мить.",
+    rate_limited: "Забагато змін за короткий час — зачекайте.",
+    precondition_failed: "Цикл уже змінили — оновіть дані й спробуйте знову.",
+    precondition_required: "Потрібна версія циклу (If-Match).",
+    cycle_not_modifiable: "Змінити можна лише заброньований цикл.",
+    cycle_not_cancellable: "Скасувати можна лише заброньований цикл.",
+    db_pool_exhausted: "Сервер перевантажено — спробуйте пізніше.",
 };
 
 export function describeProblem(problem) {
