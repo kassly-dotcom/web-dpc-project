@@ -1,5 +1,6 @@
 # Налаштування перевірки спільного проєкту C27 «Пральня гуртожитку» (joint/checks-template.yaml).
-# Стенд: `docker compose up -d --build` з кореня; кореневий compose.yaml підключає web/compose.yaml.
+# Стенд: `docker compose up -d --build` з кореня; кореневий compose.yaml - це DPC (api :8000)
+# і підключений web/compose.yaml (nginx :8080).
 # Пункти ядра перевіряються завжди, у items - лише виконані пункти поза ядром.
 web:
   openapi: web/openapi.yaml
@@ -10,3 +11,21 @@ web:
   services:
     app-a: app-a
     app-b: app-b
+
+dpc:
+  openapi: openapi.yaml
+  base: http://localhost:8000
+  items:
+    - О1.5   # час виконання етапів і метрики (/metrics)
+  services:
+    api: api
+  load_s: 10
+  # О1.4: приклад normal у receiver подає запуск на поверх 1, тож і стан читаємо поверху 1
+  resource:
+    path: /v1/floor-power/1
+    ok_field: invariant_ok
+  # О1.5: імена в /metrics (metrics.gauge у api/app/main.py)
+  metrics:
+    - queue_length
+    - processing
+    - rejected_429
