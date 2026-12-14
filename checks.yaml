@@ -8,6 +8,14 @@ web:
   items:
     - О1.5   # список циклів із курсором (GET /v1/cycles)
     - О1.6   # nginx + app-a, app-b, /health, журнал JSON з X-Request-ID
+    - О2.3   # керована відмова after_commit_before_response, повтор тим самим ключем
+    - О2.4   # повтори в клієнті (web/frontend/api.js)
+    - Д2.1   # спільний ліміт частоти змін -> 429
+    - Д2.2   # BOOKING_MODE=lock | conditional
+    - Д2.4   # PATCH /v1/cycles/{id} з If-Match -> 412 / 428
+    - Д2.5   # повторне скасування POST /v1/cycles/{id}/cancel
+    - Д2.6   # пул, тайм-аути, бюджет запиту -> 503 з Retry-After
+    - Д2.7   # web/tools/plan_d27.py, web/results/d27-plan/
   services:
     app-a: app-a
     app-b: app-b

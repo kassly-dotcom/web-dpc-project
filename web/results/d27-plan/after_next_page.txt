@@ -1,0 +1,29 @@
+SELECT id, machine_id, program, duration_min, status, version, price_kopecks, created_at, expires_at, started_at, finished_at FROM cycle WHERE user_id = 42 AND (created_at, id) < ((SELECT created_at FROM cycle WHERE user_id = 42 ORDER BY created_at DESC, id DESC OFFSET 20 LIMIT 1), (SELECT id FROM cycle WHERE user_id = 42 ORDER BY created_at DESC, id DESC OFFSET 20 LIMIT 1)) ORDER BY created_at DESC, id DESC LIMIT 21;
+
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=163.99..250.19 rows=21 width=81) (actual time=0.251..0.369 rows=21 loops=1)
+   Buffers: shared hit=75
+   InitPlan 1
+     ->  Limit  (cost=77.91..81.78 rows=1 width=16) (actual time=0.194..0.195 rows=1 loops=1)
+           Buffers: shared hit=27
+           ->  Index Only Scan using ix_cycle_user_created on cycle cycle_1  (cost=0.42..542.86 rows=140 width=16) (actual time=0.090..0.192 rows=21 loops=1)
+                 Index Cond: (user_id = 42)
+                 Heap Fetches: 21
+                 Buffers: shared hit=27
+   InitPlan 2
+     ->  Limit  (cost=77.91..81.78 rows=1 width=16) (actual time=0.028..0.028 rows=1 loops=1)
+           Buffers: shared hit=24
+           ->  Index Only Scan using ix_cycle_user_created on cycle cycle_2  (cost=0.42..542.86 rows=140 width=16) (actual time=0.016..0.026 rows=21 loops=1)
+                 Index Cond: (user_id = 42)
+                 Heap Fetches: 21
+                 Buffers: shared hit=24
+   ->  Index Scan using ix_cycle_user_created on cycle  (cost=0.42..193.36 rows=47 width=81) (actual time=0.249..0.362 rows=21 loops=1)
+         Index Cond: ((user_id = 42) AND (ROW(created_at, id) < ROW((InitPlan 1).col1, (InitPlan 2).col1)))
+         Buffers: shared hit=75
+ Planning:
+   Buffers: shared hit=160
+ Planning Time: 2.952 ms
+ Execution Time: 0.530 ms
+(23 rows)
+

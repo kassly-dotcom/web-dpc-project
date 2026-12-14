@@ -1,0 +1,160 @@
+{
+  "ok": true,
+  "first": {
+    "status": 201,
+    "body": {
+      "id": "46",
+      "machine_id": "1",
+      "program": "standard_wash",
+      "duration_min": 60,
+      "status": "held",
+      "version": 1,
+      "price_kopecks": 5000,
+      "currency": "UAH",
+      "created_at": "2026-12-14T17:12:28.415626Z",
+      "expires_at": "2026-12-14T17:22:28.415626Z",
+      "started_at": null,
+      "finished_at": null
+    },
+    "ms": 55.78100000275299,
+    "instance": "app-b",
+    "retry_after": null,
+    "replayed": null,
+    "etag": "\"1\"",
+    "location": "/v1/cycles/46"
+  },
+  "repeats": [
+    {
+      "status": 201,
+      "body": {
+        "id": "46",
+        "status": "held",
+        "program": "standard_wash",
+        "version": 1,
+        "currency": "UAH",
+        "created_at": "2026-12-14T17:12:28.415626Z",
+        "expires_at": "2026-12-14T17:22:28.415626Z",
+        "machine_id": "1",
+        "started_at": null,
+        "finished_at": null,
+        "duration_min": 60,
+        "price_kopecks": 5000
+      },
+      "ms": 46.889099990949035,
+      "instance": "app-a",
+      "retry_after": null,
+      "replayed": "true",
+      "etag": "\"1\"",
+      "location": "/v1/cycles/46"
+    },
+    {
+      "status": 201,
+      "body": {
+        "id": "46",
+        "status": "held",
+        "program": "standard_wash",
+        "version": 1,
+        "currency": "UAH",
+        "created_at": "2026-12-14T17:12:28.415626Z",
+        "expires_at": "2026-12-14T17:22:28.415626Z",
+        "machine_id": "1",
+        "started_at": null,
+        "finished_at": null,
+        "duration_min": 60,
+        "price_kopecks": 5000
+      },
+      "ms": 36.12180000345688,
+      "instance": "app-b",
+      "retry_after": null,
+      "replayed": "true",
+      "etag": "\"1\"",
+      "location": "/v1/cycles/46"
+    },
+    {
+      "status": 201,
+      "body": {
+        "id": "46",
+        "status": "held",
+        "program": "standard_wash",
+        "version": 1,
+        "currency": "UAH",
+        "created_at": "2026-12-14T17:12:28.415626Z",
+        "expires_at": "2026-12-14T17:22:28.415626Z",
+        "machine_id": "1",
+        "started_at": null,
+        "finished_at": null,
+        "duration_min": 60,
+        "price_kopecks": 5000
+      },
+      "ms": 54.95040000823792,
+      "instance": "app-a",
+      "retry_after": null,
+      "replayed": "true",
+      "etag": "\"1\"",
+      "location": "/v1/cycles/46"
+    },
+    {
+      "status": 201,
+      "body": {
+        "id": "46",
+        "status": "held",
+        "program": "standard_wash",
+        "version": 1,
+        "currency": "UAH",
+        "created_at": "2026-12-14T17:12:28.415626Z",
+        "expires_at": "2026-12-14T17:22:28.415626Z",
+        "machine_id": "1",
+        "started_at": null,
+        "finished_at": null,
+        "duration_min": 60,
+        "price_kopecks": 5000
+      },
+      "ms": 31.97589999763295,
+      "instance": "app-b",
+      "retry_after": null,
+      "replayed": "true",
+      "etag": "\"1\"",
+      "location": "/v1/cycles/46"
+    }
+  ],
+  "same_key_other_body": {
+    "status": 422,
+    "body": {
+      "type": "https://laundry.example.test/problems/idempotency-key-reused",
+      "title": "Idempotency-Key reused",
+      "status": 422,
+      "code": "idempotency_key_reused",
+      "detail": "This key was already used for a different request body",
+      "request_id": "bd5893c86f670b59da3e8c8fa3ad1281"
+    },
+    "ms": 47.45310000726022,
+    "instance": "app-a",
+    "retry_after": null,
+    "replayed": null,
+    "etag": null,
+    "location": null
+  },
+  "no_key": {
+    "status": 400,
+    "body": {
+      "type": "https://laundry.example.test/problems/idempotency-key-required",
+      "title": "Idempotency-Key is required",
+      "status": 400,
+      "code": "idempotency_key_required",
+      "detail": "Send the same Idempotency-Key in every attempt of one booking",
+      "request_id": "a8dd06025cbb7c37d6fa2836df3e55b6"
+    },
+    "ms": 36.01850000268314,
+    "instance": "app-b",
+    "retry_after": null,
+    "replayed": null,
+    "etag": null,
+    "location": null
+  },
+  "repeat_instances": [
+    "app-a",
+    "app-b"
+  ],
+  "held_cycles_machine_1": 1,
+  "summary": "повтор x4 -> той самий цикл 46 (екземпляри ['app-a', 'app-b']); інше тіло -> 422; без ключа -> 400; циклів у базі: 1"
+}

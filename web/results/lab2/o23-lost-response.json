@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "lost": {
+    "status": 502,
+    "body": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx/1.29.8</center>\r\n</body>\r\n</html>\r\n",
+    "ms": 108.09280000103172,
+    "instance": null,
+    "retry_after": null,
+    "replayed": null,
+    "etag": null,
+    "location": null
+  },
+  "retries": [
+    {
+      "status": 201,
+      "body": {
+        "id": "47",
+        "status": "held",
+        "program": "standard_wash",
+        "version": 1,
+        "currency": "UAH",
+        "created_at": "2026-12-14T17:12:31.518260Z",
+        "expires_at": "2026-12-14T17:22:31.518260Z",
+        "machine_id": "4",
+        "started_at": null,
+        "finished_at": null,
+        "duration_min": 60,
+        "price_kopecks": 5000
+      },
+      "ms": 31.195799994748086,
+      "instance": "app-b",
+      "retry_after": null,
+      "replayed": "true",
+      "etag": "\"1\"",
+      "location": "/v1/cycles/47"
+    }
+  ],
+  "held_cycles_machine_4": 1,
+  "cycles_for_key": 1,
+  "fault_hit_log": [
+    "app-a-1  | {\"time\": \"2026-12-14T17:12:31.546Z\", \"instance\": \"app-a\", \"event\": \"fault.hit\", \"place\": \"after_commit_before_response\"}"
+  ],
+  "retry_instance": "app-b",
+  "summary": "перша спроба -> 502; повтор тим самим ключем через app-b -> 201 (Idempotent-Replayed=true); циклів на машині 4: 1; fault.hit у журналі: True"
+}

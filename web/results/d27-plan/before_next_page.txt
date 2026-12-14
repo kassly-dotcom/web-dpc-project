@@ -1,0 +1,42 @@
+SELECT id, machine_id, program, duration_min, status, version, price_kopecks, created_at, expires_at, started_at, finished_at FROM cycle WHERE user_id = 42 AND (created_at, id) < ((SELECT created_at FROM cycle WHERE user_id = 42 ORDER BY created_at DESC, id DESC OFFSET 20 LIMIT 1), (SELECT id FROM cycle WHERE user_id = 42 ORDER BY created_at DESC, id DESC OFFSET 20 LIMIT 1)) ORDER BY created_at DESC, id DESC LIMIT 21;
+
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8543.33..8543.38 rows=21 width=81) (actual time=22.807..22.816 rows=21 loops=1)
+   Buffers: shared hit=4293
+   InitPlan 1
+     ->  Limit  (cost=2681.75..2681.75 rows=1 width=16) (actual time=7.359..7.362 rows=1 loops=1)
+           Buffers: shared hit=1429
+           ->  Sort  (cost=2681.70..2681.95 rows=100 width=16) (actual time=7.355..7.357 rows=21 loops=1)
+                 Sort Key: cycle_1.created_at DESC, cycle_1.id DESC
+                 Sort Method: top-N heapsort  Memory: 26kB
+                 Buffers: shared hit=1429
+                 ->  Seq Scan on cycle cycle_1  (cost=0.00..2679.00 rows=100 width=16) (actual time=0.070..7.297 rows=100 loops=1)
+                       Filter: (user_id = 42)
+                       Rows Removed by Filter: 99900
+                       Buffers: shared hit=1429
+   InitPlan 2
+     ->  Limit  (cost=2681.75..2681.75 rows=1 width=16) (actual time=6.291..6.293 rows=1 loops=1)
+           Buffers: shared hit=1429
+           ->  Sort  (cost=2681.70..2681.95 rows=100 width=16) (actual time=6.284..6.286 rows=21 loops=1)
+                 Sort Key: cycle_2.created_at DESC, cycle_2.id DESC
+                 Sort Method: top-N heapsort  Memory: 26kB
+                 Buffers: shared hit=1429
+                 ->  Seq Scan on cycle cycle_2  (cost=0.00..2679.00 rows=100 width=16) (actual time=0.072..6.199 rows=100 loops=1)
+                       Filter: (user_id = 42)
+                       Rows Removed by Filter: 99900
+                       Buffers: shared hit=1429
+   ->  Sort  (cost=3179.83..3179.91 rows=33 width=81) (actual time=22.805..22.807 rows=21 loops=1)
+         Sort Key: cycle.created_at DESC, cycle.id DESC
+         Sort Method: top-N heapsort  Memory: 30kB
+         Buffers: shared hit=4293
+         ->  Seq Scan on cycle  (cost=0.00..3179.00 rows=33 width=81) (actual time=7.454..22.709 rows=79 loops=1)
+               Filter: ((user_id = 42) AND (ROW(created_at, id) < ROW((InitPlan 1).col1, (InitPlan 2).col1)))
+               Rows Removed by Filter: 99921
+               Buffers: shared hit=4287
+ Planning:
+   Buffers: shared hit=136
+ Planning Time: 0.652 ms
+ Execution Time: 22.900 ms
+(36 rows)
+

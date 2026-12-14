@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "first_cancel": 200,
+  "second_cancel": 200,
+  "same_body": true,
+  "machine_6_after": "reserved",
+  "active_cycles_machine_6": 1,
+  "summary": "скасування -> 200, машину взяв інший -> 201, повторне скасування -> 200 без змін; машина 6 лишилась reserved, активних циклів 1"
+}

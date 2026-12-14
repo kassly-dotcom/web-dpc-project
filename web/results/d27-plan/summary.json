@@ -1,0 +1,29 @@
+{
+  "cycles": 100000,
+  "cycles_of_user": 100,
+  "user": 42,
+  "before_first_page": {
+    "node": "Sort",
+    "execution_ms": 14.056,
+    "shared_hit": 1435,
+    "shared_read": 0
+  },
+  "before_next_page": {
+    "node": "Sort",
+    "execution_ms": 22.9,
+    "shared_hit": 4293,
+    "shared_read": 0
+  },
+  "after_first_page": {
+    "node": "Index Scan using ix_cycle_user_created on cycle",
+    "execution_ms": 0.229,
+    "shared_hit": 24,
+    "shared_read": 3
+  },
+  "after_next_page": {
+    "node": "Index Only Scan using ix_cycle_user_created on cycle cycle_1",
+    "execution_ms": 0.53,
+    "shared_hit": 75,
+    "shared_read": 0
+  }
+}

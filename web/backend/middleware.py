@@ -11,6 +11,8 @@
 Заголовки, тіло й query не журналюються.
 """
 
+import asyncio
+import os
 import re
 import time
 import uuid
@@ -23,6 +25,11 @@ from .problems import problem_response
 
 _SANE_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
+# Д2.6. Бюджет запиту: скільки екземпляр максимум працює над одним запитом. Не менший за
+# очікування з'єднання + очікування ключа + інструкції (розрахунок - README, Д2.6) і менший
+# за proxy_read_timeout nginx (30 с), щоб відповідь 503 дійшла до клієнта раніше за 504 nginx.
+REQUEST_BUDGET_S = float(os.getenv("REQUEST_BUDGET_S", "12"))
+
 
 async def observe(request: Request, call_next: RequestResponseEndpoint) -> Response:
     incoming = request.headers.get("x-request-id", "")
@@ -33,7 +40,12 @@ async def observe(request: Request, call_next: RequestResponseEndpoint) -> Respo
     status = 500
     try:
         try:
-            response = await call_next(request)
+            response = await asyncio.wait_for(call_next(request), REQUEST_BUDGET_S)
+        except TimeoutError:
+            log("http.budget_exceeded", request_id=request_id, budget_s=REQUEST_BUDGET_S)
+            response = problem_response(request, 503, "request_budget_exceeded", "Service overloaded",
+                                        "Request took longer than its time budget",
+                                        headers={"Retry-After": "1"})
         except Exception as exc:  # noqa: BLE001 - відповідь будуємо тут, щоб вона теж мала заголовки
             log("http.unhandled_error", request_id=request_id, error=type(exc).__name__)
             response = problem_response(request, 500, "internal_error", "Internal server error")

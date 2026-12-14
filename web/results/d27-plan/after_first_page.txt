@@ -1,0 +1,15 @@
+SELECT id, machine_id, program, duration_min, status, version, price_kopecks, created_at, expires_at, started_at, finished_at FROM cycle WHERE user_id = 42 ORDER BY created_at DESC, id DESC LIMIT 21;
+
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..81.78 rows=21 width=81) (actual time=0.093..0.190 rows=21 loops=1)
+   Buffers: shared hit=24 read=3
+   ->  Index Scan using ix_cycle_user_created on cycle  (cost=0.42..542.86 rows=140 width=81) (actual time=0.092..0.185 rows=21 loops=1)
+         Index Cond: (user_id = 42)
+         Buffers: shared hit=24 read=3
+ Planning:
+   Buffers: shared hit=172 read=1
+ Planning Time: 1.511 ms
+ Execution Time: 0.229 ms
+(9 rows)
+

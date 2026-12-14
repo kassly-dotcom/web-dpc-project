@@ -5,6 +5,7 @@
 """
 
 import os
+import uuid
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,8 @@ if TEST_DB:
     os.environ["DATABASE_URL"] = f"{TEST_DB}{sep}options=-csearch_path%3Dlaundry_test"
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
-SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql"]
+SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
+                "005_rate_limit.sql", "006_more_programs.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');
@@ -60,7 +62,7 @@ def test_list_machines_requires_user(client):
 
 
 def test_get_own_cycle_after_booking(client):
-    created = client.post("/v1/cycles", headers={"X-User-Id": "1"},
+    created = client.post("/v1/cycles", headers={"X-User-Id": "1", "Idempotency-Key": str(uuid.uuid4())},
                           json={"machine_id": "1", "program": "standard_wash"})
     assert created.status_code == 201
     r = client.get(created.headers["Location"], headers={"X-User-Id": "1"})
@@ -69,7 +71,7 @@ def test_get_own_cycle_after_booking(client):
 
 
 def test_foreign_and_missing_cycle_look_the_same(client):
-    created = client.post("/v1/cycles", headers={"X-User-Id": "1"},
+    created = client.post("/v1/cycles", headers={"X-User-Id": "1", "Idempotency-Key": str(uuid.uuid4())},
                           json={"machine_id": "1", "program": "standard_wash"})
     foreign = client.get(created.headers["Location"], headers={"X-User-Id": "2"})
     missing = client.get("/v1/cycles/999999", headers={"X-User-Id": "2"})
