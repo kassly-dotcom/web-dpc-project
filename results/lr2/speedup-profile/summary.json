@@ -1,0 +1,80 @@
+{
+  "experiment": "speedup",
+  "label": "profile",
+  "host": {
+    "platform": "macOS-15.6.1-arm64-arm-64bit",
+    "logical_cpus": 8,
+    "hw.physicalcpu": "8",
+    "hw.perflevel0.physicalcpu": "4",
+    "hw.perflevel1.physicalcpu": "4",
+    "machdep.cpu.brand_string": "Apple M1"
+  },
+  "cpus_in_container": [
+    8
+  ],
+  "params": {
+    "n": 40000000,
+    "method": "midpoint",
+    "pool": "fresh",
+    "repeats": 1,
+    "parts_per_worker": 0,
+    "profile": true
+  },
+  "time_includes": "wall_s сервісу: запуск пулу, передавання частин, обчислення, отримання, об'єднання, завершення пулу",
+  "table": [
+    {
+      "p": 1,
+      "median_s": 10.7564,
+      "spread_s": 0.0,
+      "runs": 1,
+      "S_p": 1.0,
+      "E_p": 1.0,
+      "setup_s": 0.0121,
+      "startup_s": 0.0002,
+      "compute_s": 10.7355,
+      "compute_min_s": 10.7355,
+      "collect_s": 0.0033,
+      "merge_s": 0.0001,
+      "shutdown_s": 0.005,
+      "serial_s": 0.020899999999999253
+    },
+    {
+      "p": 2,
+      "median_s": 5.5609,
+      "spread_s": 0.0,
+      "runs": 1,
+      "S_p": 1.9342912118541962,
+      "E_p": 0.9671456059270981,
+      "setup_s": 0.0264,
+      "startup_s": 0.0004,
+      "compute_s": 5.5325,
+      "compute_min_s": 5.4663,
+      "collect_s": 0.0004,
+      "merge_s": 0.0,
+      "shutdown_s": 0.0013,
+      "serial_s": 0.028400000000000425
+    },
+    {
+      "p": 4,
+      "median_s": 3.0035,
+      "spread_s": 0.0,
+      "runs": 1,
+      "S_p": 3.5812884967537872,
+      "E_p": 0.8953221241884468,
+      "setup_s": 0.0261,
+      "startup_s": 0.0007,
+      "compute_s": 2.9745,
+      "compute_min_s": 2.8347,
+      "collect_s": 0.0004,
+      "merge_s": 0.0,
+      "shutdown_s": 0.0019,
+      "serial_s": 0.028999999999999915
+    }
+  ],
+  "checks": {
+    "t1_at_least_1s": true,
+    "at_least_3_runs_each": true,
+    "all_within_tolerance": true
+  },
+  "passed": true
+}

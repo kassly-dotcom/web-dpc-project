@@ -1,0 +1,4 @@
+rep,workers,parts,seconds,client_s,setup_s,startup_s,compute_s,compute_min_s,collect_s,merge_s,shutdown_s,rel_error,within_tolerance,pids,cpus_in_container
+1,1,1,10.7564,10.7639,0.0121,0.0002,10.7355,10.7355,0.0033,0.0001,0.005,1.9610979506978766e-13,True,1,8
+1,2,2,5.5609,5.5706,0.0264,0.0004,5.5325,5.4663,0.0004,0.0,0.0013,8.289665250534502e-16,True,2,8
+1,4,4,3.0035,3.0073,0.0261,0.0007,2.9745,2.8347,0.0004,0.0,0.0019,3.801403636316536e-14,True,4,8
