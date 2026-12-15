@@ -4,7 +4,8 @@ Where each lab plugs in (item numbers of the guide):
   TODO (O1.1-O1.5, D1.4) the receiver route of your card (202), the bounded queue and
                     the worker pool started in `lifespan`, the shared resource and its lock, the
                     time log; metrics.gauge("queue_length", ...) for /metrics (O1.5)
-  TODO (O2.1-O2.4, D2.5, D2.6)  POST /v1/compute and its state, the parallel computation, cancel
+  O2.1-O2.4, D2.4, D2.6  POST /v1/compute and its state (compute.py), the parallel computation
+                    (parallel.py, integral.py), cancel; TODO (D2.5) the histogram
   TODO (O3.1-O3.4, D3.3, D3.4)  Ray tasks (this image also runs ray-head and ray-worker), the effect
                     table and fault("after_effect_before_ack")
   TODO (O4.2)       POST /v1/reports/main/refresh calls the given Spark runner (RUNNER_URL)
@@ -19,7 +20,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config, cycle_starts, db, metrics, middleware, problems, resource, service, timing
+from . import compute, config, cycle_starts, db, metrics, middleware, parallel, problems, resource, service, timing
 from .jsonlog import log
 from .workers import WorkerPool
 
@@ -36,6 +37,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
     await pool.stop()
+    parallel.shutdown_warm_pools()  # ЛР2: процеси теплого пулу розрахунку
     # TODO (D1.4): stop accepting, process what was accepted, then stop the workers
     await db.close_pool()
     log("api.stopped")
@@ -53,6 +55,7 @@ app.add_middleware(
 problems.install(app)
 app.include_router(service.router)
 app.include_router(cycle_starts.router)
+app.include_router(compute.router)  # ЛР2
 
 # O1.5: values of /metrics that only the service knows
 metrics.gauge("queue_length", cycle_starts.queue.qsize)
@@ -63,3 +66,4 @@ metrics.gauge("processing", lambda: pool.busy)
 metrics.gauge("rejected_429", lambda: cycle_starts.ADMISSION.refused)
 metrics.gauge("finished", lambda: dict(pool.finished))
 metrics.gauge("stages_ms", timing.summary)
+metrics.gauge("compute_running", compute.running)  # ЛР2: розрахунки, що зараз виконуються

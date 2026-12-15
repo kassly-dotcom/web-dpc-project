@@ -1,0 +1,4 @@
+rep,active_before,delete_status,zero_after_s,final_state,result_is_null,samples
+1,4,202,0.035,cancelled,True,2
+2,4,202,0.03,cancelled,True,2
+3,4,202,0.034,cancelled,True,2

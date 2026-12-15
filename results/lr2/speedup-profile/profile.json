@@ -1,0 +1,321 @@
+[
+  {
+    "workers": 1,
+    "rep": 1,
+    "parts": [
+      {
+        "index": 0,
+        "compute_s": 10.7355,
+        "start_s": 0.0002,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 400,
+            "tottime_s": 6.401,
+            "cumtime_s": 9.8529
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 40000000,
+            "tottime_s": 3.452,
+            "cumtime_s": 3.452
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 400,
+            "tottime_s": 0.5484,
+            "cumtime_s": 0.5484
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.3278,
+            "cumtime_s": 10.7326
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 400,
+            "tottime_s": 0.0007,
+            "cumtime_s": 0.0033
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 400,
+            "tottime_s": 0.0007,
+            "cumtime_s": 0.0025
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "workers": 2,
+    "rep": 1,
+    "parts": [
+      {
+        "index": 0,
+        "compute_s": 5.4663,
+        "start_s": 0.0004,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 200,
+            "tottime_s": 3.2939,
+            "cumtime_s": 5.0134
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 20000000,
+            "tottime_s": 1.7195,
+            "cumtime_s": 1.7195
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 200,
+            "tottime_s": 0.2813,
+            "cumtime_s": 0.2813
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.1688,
+            "cumtime_s": 5.4652
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 200,
+            "tottime_s": 0.0004,
+            "cumtime_s": 0.0014
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 200,
+            "tottime_s": 0.0003,
+            "cumtime_s": 0.0017
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "compute_s": 5.5325,
+        "start_s": 0.0003,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 200,
+            "tottime_s": 3.2985,
+            "cumtime_s": 5.0811
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 20000000,
+            "tottime_s": 1.7827,
+            "cumtime_s": 1.7827
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 200,
+            "tottime_s": 0.2805,
+            "cumtime_s": 0.2805
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.168,
+            "cumtime_s": 5.5315
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 200,
+            "tottime_s": 0.0005,
+            "cumtime_s": 0.0014
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 200,
+            "tottime_s": 0.0003,
+            "cumtime_s": 0.0018
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "workers": 4,
+    "rep": 1,
+    "parts": [
+      {
+        "index": 0,
+        "compute_s": 2.8347,
+        "start_s": 0.0006,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 100,
+            "tottime_s": 1.7111,
+            "cumtime_s": 2.5995
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 10000000,
+            "tottime_s": 0.8884,
+            "cumtime_s": 0.8884
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 100,
+            "tottime_s": 0.1459,
+            "cumtime_s": 0.1459
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.087,
+            "cumtime_s": 2.8336
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 100,
+            "tottime_s": 0.0003,
+            "cumtime_s": 0.0009
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 100,
+            "tottime_s": 0.0002,
+            "cumtime_s": 0.0011
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "compute_s": 2.8935,
+        "start_s": 0.0006,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 100,
+            "tottime_s": 1.7359,
+            "cumtime_s": 2.6567
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 10000000,
+            "tottime_s": 0.9208,
+            "cumtime_s": 0.9208
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 100,
+            "tottime_s": 0.1469,
+            "cumtime_s": 0.1469
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.0876,
+            "cumtime_s": 2.8924
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 100,
+            "tottime_s": 0.0003,
+            "cumtime_s": 0.0009
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 100,
+            "tottime_s": 0.0002,
+            "cumtime_s": 0.0011
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "compute_s": 2.8387,
+        "start_s": 0.0007,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 100,
+            "tottime_s": 1.7083,
+            "cumtime_s": 2.6048
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 10000000,
+            "tottime_s": 0.8965,
+            "cumtime_s": 0.8965
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 100,
+            "tottime_s": 0.1443,
+            "cumtime_s": 0.1443
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.0872,
+            "cumtime_s": 2.8374
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 100,
+            "tottime_s": 0.0003,
+            "cumtime_s": 0.0009
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 100,
+            "tottime_s": 0.0002,
+            "cumtime_s": 0.0011
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "compute_s": 2.9745,
+        "start_s": 0.0005,
+        "top": [
+          {
+            "function": "terms (integral.py:74)",
+            "calls": 100,
+            "tottime_s": 1.7517,
+            "cumtime_s": 2.7364
+          },
+          {
+            "function": "<built-in method math.sin> (built-in)",
+            "calls": 10000000,
+            "tottime_s": 0.9847,
+            "cumtime_s": 0.9847
+          },
+          {
+            "function": "add (integral.py:130)",
+            "calls": 100,
+            "tottime_s": 0.1473,
+            "cumtime_s": 0.1473
+          },
+          {
+            "function": "part_sum (integral.py:168)",
+            "calls": 1,
+            "tottime_s": 0.0884,
+            "cumtime_s": 2.9735
+          },
+          {
+            "function": "is_set (synchronize.py:341)",
+            "calls": 100,
+            "tottime_s": 0.0003,
+            "cumtime_s": 0.0011
+          },
+          {
+            "function": "on_portion (parallel.py:140)",
+            "calls": 100,
+            "tottime_s": 0.0002,
+            "cumtime_s": 0.0013
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,4 +1,4 @@
-# Контракт сервісу api частини DPC (ЛР1) - «Пральня гуртожитку» (C27).
+# Контракт сервісу api частини DPC (ЛР1, ЛР2) - «Пральня гуртожитку» (C27).
 # Узгоджено з контрактом Web (web/openapi.yaml): ідентифікатори cycle_id, machine_id, floor_id -
 # ті самі рядки, час - RFC 3339 в UTC, помилки - Problem Details.
 # x-course - позначки для засобу check викладача: receiver, request-state, resource-state.
@@ -18,6 +18,8 @@ info:
     повільний виклик оплати (200-700 мс), потім атомарна перевірка й зміна ресурсу
     `floor_power`. Стани запиту: `queued -> processing -> done | rejected | failed`.
 
+    ЛР2: `POST /v1/compute` паралельно обчислює енергію пральні за день - інтеграл P(t) з картки.
+
     Маршрути `/v1` потребують `Authorization: Bearer <API_TOKEN>`.
 servers:
   - url: http://localhost:8000
@@ -29,6 +31,8 @@ tags:
     description: Службові маршрути
   - name: cycle-starts
     description: Запити на запуск циклу й потужність поверху
+  - name: compute
+    description: Паралельний розрахунок ЛР2
 
 paths:
   /health:
@@ -243,6 +247,120 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/compute:
+    post:
+      operationId: startCompute
+      summary: Розрахунок ЛР2 - енергія пральні за день (інтеграл P(t) картки C27)
+      description: |
+        Паралельне чисельне інтегрування P(t) = P0 + P1 sin^2(pi t / 16) кВт, t - години від 8:00,
+        процесами (О2.1). Проміжок ділиться на частини без пропусків і перекриття, кожен процес
+        обчислює локальну суму, батьківський процес їх об'єднує. Еталон - через первісну.
+        `mode` - режим спільної суми (О2.4): `local` (типово), `lock`, `none` (без синхронізації, лише для досліду).
+        `order` - порядок сумування (Д2.4). `function: exp` - тестова функція exp(t/4) для О2.2.
+        Без `async` запит чекає завершення й повертає 200 з результатом; з `async: true` - 202 і `Location`,
+        стан і скасування - через `/v1/compute/{id}` (Д2.6).
+      tags: [compute]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComputeRequest"
+            examples:
+              normal:
+                value:
+                  a: 0
+                  b: 16
+                  n: 20000000
+                  workers: 4
+                  method: midpoint
+                  order: sequential
+              lostUpdates:
+                summary: О2.4 - спільна сума без синхронізації
+                value:
+                  a: 0
+                  b: 16
+                  n: 4000000
+                  workers: 4
+                  mode: none
+                  batch: 100
+              asyncCancel:
+                summary: Д2.6 - асинхронний розрахунок, який можна скасувати
+                value:
+                  a: 0
+                  b: 16
+                  n: 200000000
+                  workers: 4
+                  async: true
+      responses:
+        "200":
+          description: Розрахунок завершено (синхронний режим)
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /v1/compute/6f1c2a9e0b7d4c5e8a3f1b2c4d5e6f70
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "202":
+          description: "Розрахунок прийнято (`async: true`); стан - за адресою з Location"
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /v1/compute/6f1c2a9e0b7d4c5e8a3f1b2c4d5e6f70
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/compute/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getCompute
+      summary: Стан і результат розрахунку
+      tags: [compute]
+      responses:
+        "200":
+          description: Стан розрахунку; `active_parts` - скільки частин ще обчислюється
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: cancelCompute
+      summary: Скасування розрахунку (Д2.6)
+      description: |
+        Частини перевіряють сигнал скасування після кожної порції точок; протягом 1 с `active_parts`
+        стає 0, стан - `cancelled`, результат не видається. Для завершеного розрахунку нічого не змінює.
+      tags: [compute]
+      responses:
+        "202":
+          description: Скасування прийнято
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     apiToken:
@@ -415,6 +533,150 @@ components:
             service_ms:
               $ref: "#/components/schemas/Percentiles"
 
+    ComputeRequest:
+      type: object
+      additionalProperties: false
+      required: [n, workers]
+      properties:
+        a:
+          type: number
+          default: 0
+          description: Початок проміжку, години від 8:00
+        b:
+          type: number
+          default: 16
+          description: Кінець проміжку (b > a)
+        n:
+          type: integer
+          minimum: 1
+          maximum: 200000000
+          description: Кількість частин поділу проміжку (для Сімпсона - парна)
+        workers:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: Кількість процесів; перевіряються 1, 2 і 4
+        method:
+          type: string
+          enum: [midpoint, trapezoid, simpson]
+          default: midpoint
+        order:
+          type: string
+          enum: [sequential, pairwise, kahan]
+          default: sequential
+          description: Порядок сумування - послідовне, попарне, компенсоване (Д2.4)
+        mode:
+          type: string
+          enum: [local, lock, none]
+          default: local
+          description: Спільна сума (О2.4) - локальні суми, блокування, без синхронізації
+        function:
+          type: string
+          enum: [card, exp]
+          default: card
+          description: card - P(t) картки; exp - тестова функція exp(t/4) для порядку збіжності (О2.2)
+        parts:
+          type: integer
+          minimum: 1
+          description: Кількість частин поділу (типово = workers, статичний поділ)
+        batch:
+          type: integer
+          minimum: 1
+          default: 1000
+          description: Точок у порції між додаваннями до спільної суми (режими lock і none)
+        pool:
+          type: string
+          enum: [fresh, warm]
+          default: fresh
+          description: fresh - новий пул процесів на запит; warm - пул лишається між запитами (О2.3)
+        profile:
+          type: boolean
+          default: false
+          description: cProfile у кожній частині, найдорожчі функції - у part_details (О2.3)
+        async:
+          type: boolean
+          default: false
+          description: true - відповідь 202 одразу, розрахунок у фоні (Д2.6)
+    ComputeJob:
+      type: object
+      required: [id, state, active_parts, result]
+      properties:
+        id:
+          type: string
+        state:
+          type: string
+          enum: [running, done, cancelled, failed]
+        active_parts:
+          type: integer
+          description: Скільки частин ще обчислюється (після скасування - 0)
+        cancel_requested:
+          type: boolean
+        request:
+          $ref: "#/components/schemas/ComputeRequest"
+        result:
+          oneOf:
+            - $ref: "#/components/schemas/ComputeResult"
+            - type: "null"
+          description: Немає, поки розрахунок триває, і після скасування
+        error:
+          type: [string, "null"]
+    ComputeResult:
+      type: object
+      required: [value, reference, error, rel_error, within_tolerance, wall_s, workers]
+      properties:
+        value:
+          type: number
+          description: Значення інтеграла, кВт·год для функції картки
+          example: 120.00000000000155
+        reference:
+          type: number
+          description: Еталон через первісну F(b) - F(a)
+          example: 120.0
+        error:
+          type: number
+          description: value - reference
+        rel_error:
+          type: number
+          description: Відносна похибка |error| / |reference|
+        tolerance:
+          type: number
+          example: 1.0e-6
+        within_tolerance:
+          type: boolean
+        wall_s:
+          type: number
+          description: Повний час розрахунку разом із запуском і завершенням пулу
+        workers:
+          type: integer
+        parts:
+          type: integer
+        pids:
+          type: integer
+          description: Скільки різних процесів обчислювали частини
+        timing:
+          type: object
+          description: Складники часу (О2.3), секунди
+          additionalProperties:
+            type: number
+        part_details:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              lo:
+                type: integer
+              hi:
+                type: integer
+              pid:
+                type: integer
+              start_s:
+                type: number
+              compute_s:
+                type: number
+              sum:
+                type: [number, "null"]
     Problem:
       type: object
       description: Problem Details (RFC 9457)
