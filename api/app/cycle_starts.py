@@ -22,7 +22,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import auth, db, timing
+from . import auth, db, resource, timing
 from .admission import Admission, QueueFull
 from .problems import Problem
 from .workers import Job
@@ -35,7 +35,7 @@ queue: asyncio.Queue[Job] = ADMISSION.queue
 
 FINAL = {"done", "rejected", "failed"}
 Id = Annotated[str, Path(pattern=r"^[1-9][0-9]{0,17}$")]
-
+CycleKey = Annotated[str, Path(pattern=r"^[A-Za-z0-9-]{1,64}$")]
 
 class CycleStartIn(BaseModel):
     """Запит від Web: цикл уже заброньовано й оплата ініційована, потрібен дозвіл на потужність."""
@@ -181,4 +181,21 @@ async def get_floor_power(floor_id: Id) -> dict:
         "used_w": row["used_w"],
         "free_w": row["limit_w"] - row["used_w"],
         "invariant_ok": row["used_w"] <= row["limit_w"],
+    }
+@router.post("/cycle-starts/{cycle_id}/release")
+async def release_cycle_power(cycle_id: CycleKey) -> dict:
+
+    released = await resource.release_cycle(cycle_id)
+
+    if released is None:
+        raise Problem(
+            404,
+            "allocation-not-found",
+            "Allocation not found",
+            f"Cycle {cycle_id} not found",
+        )
+
+    return {
+        "cycle_id": cycle_id,
+        "released": released,
     }
