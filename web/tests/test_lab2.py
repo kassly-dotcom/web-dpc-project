@@ -22,6 +22,7 @@ if TEST_DB:
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
                 "005_rate_limit.sql", "006_more_programs.sql"]
+AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');
@@ -44,6 +45,8 @@ def db():
         for name in SCHEMA_FILES:
             conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
         conn.exec_driver_sql(TEST_DATA)
+        for name in AUTH_MIGRATIONS:
+            conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
     yield engine
 
 
@@ -52,11 +55,19 @@ def client(db):
     from fastapi.testclient import TestClient
     from web.backend.main import app
 
-    return TestClient(app)
+    test_client = TestClient(app)
+    test_client.auth_headers = {}
+    for user_id, (name, password) in {
+        "1": ("Olena", "Student123!"), "2": ("Taras", "Student456!")
+    }.items():
+        login = test_client.post("/v1/auth/login", json={"name": name, "password": password})
+        assert login.status_code == 200, login.text
+        test_client.auth_headers[user_id] = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return test_client
 
 
 def book(client, user="1", key=None, body=None):
-    headers = {"X-User-Id": user, "Idempotency-Key": key or str(uuid.uuid4())}
+    headers = {**client.auth_headers[str(user)], "Idempotency-Key": key or str(uuid.uuid4())}
     return client.post("/v1/cycles", headers=headers, json=body or WASH)
 
 
@@ -100,7 +111,7 @@ def test_both_modes_keep_lr1_rules(client, monkeypatch, mode):
 # ---------- О2.2. Ключ ідемпотентності ----------
 
 def test_key_is_required(client, db):
-    r = client.post("/v1/cycles", headers={"X-User-Id": "1"}, json=WASH)
+    r = client.post("/v1/cycles", headers=client.auth_headers["1"], json=WASH)
     assert r.status_code == 400
     assert r.json()["code"] == "idempotency_key_required"
     assert active_cycles(db) == 0
@@ -144,7 +155,7 @@ def test_domain_refusal_is_stored(client, db):
     refused = book(client, user="2", key="late")
     assert refused.status_code == 409
 
-    cancel = client.post(f"{owner.headers['Location']}/cancel", headers={"X-User-Id": "1"})
+    cancel = client.post(f"{owner.headers['Location']}/cancel", headers=client.auth_headers["1"])
     assert cancel.status_code == 200
 
     again = book(client, user="2", key="late")
@@ -201,7 +212,7 @@ def test_expired_key_starts_new_intent(client, db):
     with db.begin() as conn:
         conn.exec_driver_sql("UPDATE idempotency_key SET created_at = now() - interval '2 days', "
                              "expires_at = now() - interval '1 day'")
-    client.post(f"{first.headers['Location']}/cancel", headers={"X-User-Id": "1"})
+    client.post(f"{first.headers['Location']}/cancel", headers=client.auth_headers["1"])
 
     again = book(client, key="ttl")
     assert again.status_code == 201
@@ -249,7 +260,7 @@ def test_rate_limit_429_for_changing_requests(client, db, monkeypatch):
     limited = book(client)
     assert limited.json()["code"] == "rate_limited"
     assert 1 <= int(limited.headers["Retry-After"]) <= 60
-    assert client.get("/v1/cycles", headers={"X-User-Id": "1"}).status_code == 200  # читання не обмежене
+    assert client.get("/v1/cycles", headers=client.auth_headers["1"]).status_code == 200  # читання не обмежене
     assert book(client, user="2", body={"machine_id": "3", "program": "standard_wash"}).status_code == 201
 
 
@@ -267,20 +278,20 @@ def test_rate_counter_is_shared_row_in_database(client, db, monkeypatch):
 def test_patch_program_with_if_match(client, db):
     created = book(client)
     url = created.headers["Location"]
-    etag = client.get(url, headers={"X-User-Id": "1"}).headers["ETag"]
+    etag = client.get(url, headers=client.auth_headers["1"]).headers["ETag"]
     assert etag == '"1"'
 
-    no_header = client.patch(url, headers={"X-User-Id": "1"}, json={"program": "quick_wash"})
+    no_header = client.patch(url, headers=client.auth_headers["1"], json={"program": "quick_wash"})
     assert no_header.status_code == 428
 
-    ok = client.patch(url, headers={"X-User-Id": "1", "If-Match": etag}, json={"program": "quick_wash"})
+    ok = client.patch(url, headers={**client.auth_headers["1"], "If-Match": etag}, json={"program": "quick_wash"})
     assert ok.status_code == 200
     assert ok.headers["ETag"] == '"2"'
     assert ok.json()["program"] == "quick_wash"
     assert ok.json()["duration_min"] == 30
     assert ok.json()["price_kopecks"] == 3000
 
-    stale = client.patch(url, headers={"X-User-Id": "1", "If-Match": etag}, json={"program": "standard_wash"})
+    stale = client.patch(url, headers={**client.auth_headers["1"], "If-Match": etag}, json={"program": "standard_wash"})
     assert stale.status_code == 412
     assert stale.headers["ETag"] == '"2"'
     assert scalar(db, "SELECT program FROM cycle") == "quick_wash"
@@ -288,18 +299,18 @@ def test_patch_program_with_if_match(client, db):
 
 def test_patch_rules(client, db):
     url = book(client).headers["Location"]
-    wrong_kind = client.patch(url, headers={"X-User-Id": "1", "If-Match": '"1"'}, json={"program": "quick_dry"})
+    wrong_kind = client.patch(url, headers={**client.auth_headers["1"], "If-Match": '"1"'}, json={"program": "quick_dry"})
     assert wrong_kind.status_code == 409
     assert wrong_kind.json()["code"] == "program_machine_mismatch"
 
-    foreign = client.patch(url, headers={"X-User-Id": "2", "If-Match": '"1"'}, json={"program": "quick_wash"})
+    foreign = client.patch(url, headers={**client.auth_headers["2"], "If-Match": '"1"'}, json={"program": "quick_wash"})
     assert foreign.status_code == 404
 
-    weak = client.patch(url, headers={"X-User-Id": "1", "If-Match": 'W/"1"'}, json={"program": "quick_wash"})
+    weak = client.patch(url, headers={**client.auth_headers["1"], "If-Match": 'W/"1"'}, json={"program": "quick_wash"})
     assert weak.status_code == 412
 
-    client.post(f"{url}/cancel", headers={"X-User-Id": "1"})
-    late = client.patch(url, headers={"X-User-Id": "1", "If-Match": '"2"'}, json={"program": "quick_wash"})
+    client.post(f"{url}/cancel", headers=client.auth_headers["1"])
+    late = client.patch(url, headers={**client.auth_headers["1"], "If-Match": '"2"'}, json={"program": "quick_wash"})
     assert late.status_code == 409
     assert late.json()["code"] == "cycle_not_modifiable"
 
@@ -309,7 +320,7 @@ def test_concurrent_patches_one_wins(client, db):
     programs = ["quick_wash", "standard_wash"] * 4
 
     def patch(program):
-        return client.patch(url, headers={"X-User-Id": "1", "If-Match": '"1"'}, json={"program": program})
+        return client.patch(url, headers={**client.auth_headers["1"], "If-Match": '"1"'}, json={"program": program})
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         codes = [r.status_code for r in pool.map(patch, programs)]
@@ -323,14 +334,14 @@ def test_concurrent_patches_one_wins(client, db):
 def test_repeated_cancel_does_not_release_twice(client, db):
     url = book(client, user="1").headers["Location"]
 
-    first = client.post(f"{url}/cancel", headers={"X-User-Id": "1"})
+    first = client.post(f"{url}/cancel", headers=client.auth_headers["1"])
     assert first.status_code == 200
     assert first.json()["status"] == "cancelled"
     assert scalar(db, "SELECT status FROM machine WHERE id = 1") == "available"
 
     # Машину вже взяв інший студент; повторне скасування першого не має її звільнити.
     assert book(client, user="2").status_code == 201
-    again = client.post(f"{url}/cancel", headers={"X-User-Id": "1"})
+    again = client.post(f"{url}/cancel", headers=client.auth_headers["1"])
     assert again.status_code == 200
     assert again.json() == first.json()
     assert scalar(db, "SELECT status FROM machine WHERE id = 1") == "reserved"
@@ -340,15 +351,15 @@ def test_repeated_cancel_does_not_release_twice(client, db):
 def test_concurrent_cancels_release_once(client, db):
     url = book(client).headers["Location"]
     with ThreadPoolExecutor(max_workers=6) as pool:
-        replies = list(pool.map(lambda _: client.post(f"{url}/cancel", headers={"X-User-Id": "1"}), range(6)))
+        replies = list(pool.map(lambda _: client.post(f"{url}/cancel", headers=client.auth_headers["1"]), range(6)))
     assert {r.status_code for r in replies} == {200}
     assert scalar(db, "SELECT version FROM cycle") == 2  # held -> cancelled рівно один раз
 
 
 def test_cancel_foreign_or_missing_is_404(client):
     url = book(client, user="1").headers["Location"]
-    assert client.post(f"{url}/cancel", headers={"X-User-Id": "2"}).status_code == 404
-    assert client.post("/v1/cycles/999999/cancel", headers={"X-User-Id": "1"}).status_code == 404
+    assert client.post(f"{url}/cancel", headers=client.auth_headers["2"]).status_code == 404
+    assert client.post("/v1/cycles/999999/cancel", headers=client.auth_headers["1"]).status_code == 404
 
 
 # ---------- Д2.6. Межі ресурсів ----------
@@ -359,7 +370,7 @@ def test_pool_exhausted_is_503(client, db, monkeypatch):
     monkeypatch.setattr(dbmod, "engine", small)
 
     with small.connect():  # єдине з'єднання пулу зайняте
-        r = client.get("/v1/machines", headers={"X-User-Id": "1"})
+        r = client.get("/v1/machines", headers=client.auth_headers["1"])
     small.dispose()
 
     assert r.status_code == 503

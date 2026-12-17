@@ -35,8 +35,28 @@ function el(tag, props = {}, ...children) {
 
 const badge = (status) => el("span", {className: `badge ${status}`}, STATUS[status] ?? status);
 
+// О3.4. JWT зберігається лише в пам'яті клієнта.
+let accessToken = null;
+let loggedInUser = null;
+
 function api() {
-    return createApi({baseUrl: $("api").value.trim() || DEFAULT_API, userId: $("user").value});
+    return createApi({baseUrl: $("api").value.trim() || DEFAULT_API, token: accessToken,});
+}
+
+function updateAuthInfo() {
+    $("auth-info").textContent = loggedInUser ? `${loggedInUser.name} · роль: ${loggedInUser.role}` : "Вхід не виконано";
+
+    $("logout").disabled = !accessToken;
+}
+
+function clearSession() {
+    accessToken = null;
+    loggedInUser = null;
+    $("cycles").tBodies[0].replaceChildren();
+    $("cycles-info").textContent = "";
+    $("machines").tBodies[0].replaceChildren();
+    $("auth-info").textContent = "Вхід не виконано";
+    updateAuthInfo();
 }
 
 // ---------- показ результату й помилок ----------
@@ -192,13 +212,7 @@ async function loadCycles() {
 // ---------- підключення обробників ----------
 
 $("api").value = store.get("laundry.api", DEFAULT_API);
-$("user").value = store.get("laundry.user", "1");
 $("api").onchange = () => store.set("laundry.api", $("api").value.trim());
-$("user").onchange = () => {
-    store.set("laundry.user", $("user").value);
-    $("cycles").tBodies[0].replaceChildren();
-    $("cycles-info").textContent = "";
-};
 
 $("health").onclick = (event) => withButton(event.target, async () => {
     const reply = await api().health();
@@ -217,3 +231,80 @@ $("book-form").onsubmit = (event) => {
 $("bad-json").onclick = (event) => withButton(event.target, async () => {
     await api().request("POST", "/v1/cycles", {rawBody: '{"machine_id": "1", "program": '});
 });
+
+// О3.4. Вхід користувача та отримання JWT.
+$("login-form").onsubmit = (event) => {
+    event.preventDefault();
+
+    withButton(event.submitter, async () => {
+        const form = new FormData(event.target);
+
+        accessToken = null;
+        loggedInUser = null;
+        updateAuthInfo();
+
+        const result = await api().login(
+            form.get("name").trim(),
+            form.get("password")
+        );
+
+        accessToken = result.access_token;
+
+        try {
+            loggedInUser = await api().me();
+        } catch (error) {
+            clearSession();
+            throw error;
+        }
+
+        updateAuthInfo();
+        event.target.elements.password.value = "";
+
+        showResult(el("div", {className: "ok"},
+            el("h3", {}, `Вхід виконано: ${loggedInUser.name}`),
+            el("p", {}, `Роль: ${loggedInUser.role}`)
+        ));
+    });
+};
+
+// О3.4, Д3.1. Вихід і відкликання JWT на сервері.
+$("logout").onclick = (event) => withButton(event.target, async () => {
+    try {
+        await api().logout();
+    } finally {
+        clearSession();
+    }
+
+    showResult(el("div", {className: "ok"},
+        el("h3", {}, "Вихід виконано")
+    ));
+});
+
+// О3.4. Перевірка доступу до чужого циклу.
+$("check-foreign").onclick = (event) =>
+    withButton(event.target, async () => {
+        const cycleId = $("check-cycle-id").value.trim();
+
+        if (!cycleId) {
+            throw new Error("Вкажіть ID циклу");
+        }
+
+        const cycle = await api().getCycle(cycleId);
+
+        showResult(el("div", {className: "ok"},
+            el("h3", {}, `Доступ до циклу ${cycle.id} дозволено`)
+        ));
+    });
+
+// О3.4. Перевірка доступу до функції персоналу.
+$("check-staff").onclick = (event) =>
+    withButton(event.target, async () => {
+        const data = await api().listStaffCycles();
+
+        showResult(el("div", {className: "ok"},
+            el("h3", {}, "Доступ персоналу дозволено"),
+            el("p", {}, `Отримано циклів: ${data.items.length}`)
+        ));
+    });
+
+updateAuthInfo();

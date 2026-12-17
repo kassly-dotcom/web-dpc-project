@@ -46,6 +46,9 @@ services:
       dockerfile: Dockerfile
     environment: &app-env
       INSTANCE: app-a
+      # О3.1, Д3.1. Спільний секрет JWT для обох екземплярів.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-30}
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8083,http://127.0.0.1:8083}
       # ЛР2. Параметри з типовими значеннями (README, ЛР2 і розд. 7 «Досліди»).

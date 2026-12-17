@@ -21,7 +21,20 @@ def list_machines(
     conn: Annotated[Connection, Depends(get_connection)],
 ):
     rows = conn.exec_driver_sql(
-        "SELECT id, floor_id, kind, power_w, status FROM machine ORDER BY id"
+        """SELECT m.id, m.floor_id, m.kind, m.power_w,
+        CASE
+            WHEN m.status = 'out_of_service' THEN 'out_of_service'
+            WHEN m.status = 'running' THEN 'running'
+            WHEN EXISTS (
+                SELECT 1
+                FROM cycle c
+                WHERE c.machine_id = m.id
+                  AND (c.status = 'running' OR (c.status = 'held' AND c.expires_at > now())))
+                  THEN 'reserved'
+            ELSE 'available'
+        END AS status
+    FROM machine m
+    ORDER BY m.id"""
     ).all()
     return {
         "items": [

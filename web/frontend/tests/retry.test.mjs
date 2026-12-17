@@ -20,7 +20,7 @@ function harness(replies, {retry} = {}) {
     let clock = 0;
     const api = createApi({
         baseUrl: "http://nginx:8080",
-        userId: "1",
+        token: "test-jwt-token",
         fetchImpl: async (url, init) => {
             calls.push(init);
             const next = replies[Math.min(calls.length - 1, replies.length - 1)];

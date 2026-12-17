@@ -20,6 +20,7 @@ if TEST_DB:
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
                 "005_rate_limit.sql", "006_more_programs.sql"]
+AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');
@@ -43,11 +44,21 @@ def client():
         for name in SCHEMA_FILES:
             conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
         conn.exec_driver_sql(TEST_DATA)
-    return TestClient(app)
+        for name in AUTH_MIGRATIONS:
+            conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
+    test_client = TestClient(app)
+    test_client.auth_headers = {}
+    for user_id, (name, password) in {
+        "1": ("Olena", "Student123!"), "2": ("Taras", "Student456!")
+    }.items():
+        login = test_client.post("/v1/auth/login", json={"name": name, "password": password})
+        assert login.status_code == 200, login.text
+        test_client.auth_headers[user_id] = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return test_client
 
 
 def test_list_machines(client):
-    r = client.get("/v1/machines", headers={"X-User-Id": "1"})
+    r = client.get("/v1/machines", headers=client.auth_headers["1"])
     assert r.status_code == 200
     assert r.json() == {"items": [
         {"id": "1", "floor_id": "1", "kind": "washer", "power_w": 2000, "status": "available"},
@@ -62,19 +73,19 @@ def test_list_machines_requires_user(client):
 
 
 def test_get_own_cycle_after_booking(client):
-    created = client.post("/v1/cycles", headers={"X-User-Id": "1", "Idempotency-Key": str(uuid.uuid4())},
+    created = client.post("/v1/cycles", headers={**client.auth_headers["1"], "Idempotency-Key": str(uuid.uuid4())},
                           json={"machine_id": "1", "program": "standard_wash"})
     assert created.status_code == 201
-    r = client.get(created.headers["Location"], headers={"X-User-Id": "1"})
+    r = client.get(created.headers["Location"], headers=client.auth_headers["1"])
     assert r.status_code == 200
     assert r.json() == created.json()
 
 
 def test_foreign_and_missing_cycle_look_the_same(client):
-    created = client.post("/v1/cycles", headers={"X-User-Id": "1", "Idempotency-Key": str(uuid.uuid4())},
+    created = client.post("/v1/cycles", headers={**client.auth_headers["1"], "Idempotency-Key": str(uuid.uuid4())},
                           json={"machine_id": "1", "program": "standard_wash"})
-    foreign = client.get(created.headers["Location"], headers={"X-User-Id": "2"})
-    missing = client.get("/v1/cycles/999999", headers={"X-User-Id": "2"})
+    foreign = client.get(created.headers["Location"], headers=client.auth_headers["2"])
+    missing = client.get("/v1/cycles/999999", headers=client.auth_headers["2"])
     assert foreign.status_code == missing.status_code == 404
     strip = lambda b: {k: v for k, v in b.items() if k != "request_id"}  # noqa: E731
     assert strip(foreign.json()) == strip(missing.json())
@@ -82,5 +93,5 @@ def test_foreign_and_missing_cycle_look_the_same(client):
 
 
 def test_get_cycle_with_non_numeric_id(client):
-    r = client.get("/v1/cycles/abc", headers={"X-User-Id": "1"})
+    r = client.get("/v1/cycles/abc", headers=client.auth_headers["1"])
     assert r.status_code == 404

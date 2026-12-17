@@ -4,3 +4,4 @@ sqlalchemy
 psycopg[binary]
 pytest
 httpx
+PyJWT

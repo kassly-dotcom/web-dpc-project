@@ -2,7 +2,7 @@
 // Модуль не працює з DOM, тому його перевіряють тести: node --test web/frontend/tests/api.test.mjs
 //
 // Домовленості контракту, яких дотримується клієнт:
-// - користувач до ЛР3 — заголовок X-User-Id;
+// - О3.4. Авторизація через JWT у заголовку Authorization: Bearer <token>;
 // - помилки — Problem Details (application/problem+json); рішення за status і code;
 // - у відповідях можуть з'явитися нові поля — клієнт бере лише відомі (pickCycle, pickMachine);
 // - список циклів читається сторінками за next_cursor, доки він не стане null.
@@ -83,7 +83,7 @@ export const PROGRAM_FOR_KIND = {washer: "standard_wash", dryer: "standard_dry"}
 export const PROGRAMS_FOR_KIND = {washer: ["standard_wash", "quick_wash"], dryer: ["standard_dry", "quick_dry"]};
 
 export function createApi({
-    baseUrl = DEFAULT_API, userId, fetchImpl = globalThis.fetch,
+    baseUrl = DEFAULT_API, token = null, fetchImpl = globalThis.fetch,
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now = () => Date.now(), random = Math.random, retry = RETRY,
 } = {}) {
@@ -91,7 +91,7 @@ export function createApi({
 
     async function request(method, path, {json, rawBody, headers: extra = {}} = {}) {
         const headers = {...extra};
-        if (userId) headers["X-User-Id"] = String(userId);
+        if (token) headers["Authorization"] = `Bearer ${token}`;
         let body;
         if (rawBody !== undefined) {
             headers["Content-Type"] = "application/json";
@@ -155,6 +155,22 @@ export function createApi({
 
     return {
         request,
+
+        // О3.4. Вхід, вихід та перевірка поточного користувача.
+        login: async (name, password) =>
+            (await request("POST", "/v1/auth/login", {
+                json: {name, password},
+            })).data,
+
+        logout: async () =>
+            (await request("POST", "/v1/auth/logout")).data,
+
+        me: async () =>
+            (await request("GET", "/v1/me")).data,
+
+        // О3.2, О3.4. Сервер перевіряє роль staff.
+        listStaffCycles: async () =>
+            (await request("GET", "/v1/staff/cycles")).data,
 
         health: () => request("GET", "/health"),
 
@@ -229,7 +245,7 @@ export const MESSAGES = {
     validation_error: "Дані запиту некоректні.",
     malformed_json: "Тіло запиту не є коректним JSON.",
     invalid_cursor: "Курсор сторінки пошкоджено — почніть список спочатку.",
-    unauthorized: "Користувача не вказано або не знайдено.",
+    unauthorized: "Потрібно увійти в обліковий запис.",
     idempotency_key_reused: "Цей ключ уже використано для іншого запиту.",
     idempotency_in_progress: "Запит ще обробляється — спробуйте за мить.",
     rate_limited: "Забагато змін за короткий час — зачекайте.",

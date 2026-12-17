@@ -1,30 +1,31 @@
-# О1.3. Контракт API Web-частини (ЛР1, ЛР2) — «Пральня гуртожитку» (C27).
+# О1.3. Контракт API Web-частини (ЛР1, ЛР2, ЛР3) - «Пральня гуртожитку» (C27).
 # Підхід contract-first: спочатку цей документ, потім сервер (web/backend) і клієнт.
 # Перевірка лінтером: npx @redocly/cli@2.75.0 lint web/openapi.yaml
 openapi: 3.1.0
 info:
-  title: Dormitory Laundry — Web API
-  version: 2.0.0
+  title: Dormitory Laundry - Web API
+  version: 3.0.0
   license:
     name: MIT
     identifier: MIT
   description: |
     Контракт Web-частини системи бронювання пральних і сушильних машин.
 
-    **Користувач.** До ЛР3 особа визначається заголовком `X-User-Id`, що містить
-    ідентифікатор заздалегідь створеного користувача. Тіло запиту ніколи не містить
-    `user_id`: особа береться лише з контексту запиту.
+    **Користувач (ЛР3).** Захищені маршрути приймають JWT у заголовку
+    `Authorization: Bearer <token>`. Ідентифікатор користувача визначається за токеном;
+    заголовок `X-User-Id` не надає доступу. Тіло запиту не може змінювати власника
+    циклу через `user_id`.
 
     **Ідентифікатори** в JSON завжди передаються рядками.
 
-    **Гроші** — цілі числа мінімальних одиниць (копійки) разом із кодом валюти.
+    **Гроші** - цілі числа мінімальних одиниць (копійки) разом із кодом валюти.
 
-    **Час** — рядки RFC 3339 в UTC (`2026-11-18T18:05:00Z`).
+    **Час** - рядки RFC 3339 в UTC (`2026-11-18T18:05:00Z`).
 
     **Сумісність.** У запитах зайві поля заборонено (`additionalProperties: false`),
-    у відповідях сервер може додавати нові поля — клієнт мусить ігнорувати невідомі.
+    у відповідях сервер може додавати нові поля - клієнт мусить ігнорувати невідомі.
 
-    **Помилки** — Problem Details (RFC 9457), тип `application/problem+json`.
+    **Помилки** - Problem Details (RFC 9457), тип `application/problem+json`.
     Клієнт приймає рішення за `status` і `code`, а не за текстом `detail`.
 
     **Журнал.** Кожна відповідь містить заголовок `X-Request-ID`.
@@ -34,17 +35,28 @@ info:
     відповідь у тій самій транзакції, що й бронювання, на 24 години; повтор повертає збережену
     відповідь із заголовком `Idempotent-Replayed: true` без другого бронювання.
 
-    **Умовна зміна (ЛР2).** `ETag` циклу — його версія (`"3"`). Зміна програми вимагає
-    `If-Match` з поточним ETag: застаріла версія — 412, без заголовка — 428.
+    **Умовна зміна (ЛР2).** `ETag` циклу - його версія (`"3"`). Зміна програми вимагає
+    `If-Match` з поточним ETag: застаріла версія - 412, без заголовка - 428.
 
     **Перевантаження (ЛР2).** 429 (ліміт частоти) і 503 (вичерпано пул з'єднань, тайм-аут
     інструкції чи бюджет запиту) містять `Retry-After`; запит можна повторити з тим самим ключем.
+
+    **Вхід і доступ (ЛР3).** `POST /v1/auth/login` повертає JWT, `GET /v1/me` читає
+    автентифікованого користувача, а `POST /v1/auth/logout` відкликає токен.
+    Ролі: `user`, `staff`. Клієнт зберігає токен у пам'яті JavaScript.
+    CORS дозволяє лише Origin зі списку `CORS_ORIGINS` і обробляє OPTIONS.
 servers:
+  - url: http://localhost:8080
+    description: Web через nginx (Docker)
   - url: http://localhost:8000
-    description: Локальний запуск (uvicorn або nginx із docker compose)
+    description: Локальний запуск uvicorn
 security:
-  - userId: []
+  - bearerAuth: []
 tags:
+  - name: auth
+    description: Вхід, вихід і поточний користувач (ЛР3)
+  - name: staff
+    description: Функції персоналу (ЛР3)
   - name: service
     description: Службові маршрути
   - name: machines
@@ -75,6 +87,102 @@ paths:
                   value:
                     status: ok
                     instance: app-a
+
+
+  /v1/auth/login:
+    post:
+      operationId: login
+      summary: Вхід користувача (ЛР3)
+      tags: [ auth ]
+      security: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthLogin"
+            example:
+              name: Olena
+              password: Student123!
+      responses:
+        "200":
+          description: Успішний вхід, видано JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthToken"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/LoginRateLimited"
+
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Вихід і відкликання JWT (ЛР3, Д3.1)
+      tags: [ auth ]
+      responses:
+        "200":
+          description: Користувач вийшов; JWT відкликано
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Інформація про автентифікованого користувача (ЛР3)
+      tags: [auth]
+      responses:
+        "200":
+          description: Дані поточного користувача
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Дані користувача, визначеного за JWT
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+
+  /v1/staff/cycles:
+    get:
+      operationId: listStaffCycles
+      summary: Переглянути останні 50 циклів (ЛР3, О3.2)
+      description: Доступно лише користувачам із роллю `staff`.
+      tags: [staff]
+      responses:
+        "200":
+          description: Список останніх 50 циклів усіх користувачів
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [id, user_id, machine_id, status]
+                      properties:
+                        id:
+                          type: string
+                        user_id:
+                          type: string
+                        machine_id:
+                          type: string
+                        status:
+                          $ref: "#/components/schemas/CycleStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Доступ заборонено для ролі `user`
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
 
   /v1/machines:
     get:
@@ -119,10 +227,10 @@ paths:
         Інваріант: машина має не більше одного активного циклу (`held` або `running`),
         зокрема за одночасних запитів через різні екземпляри (О2.1).
 
-        Ідемпотентність (О2.2): `Idempotency-Key` обов'язковий (немає — 400). Повтор із тим
+        Ідемпотентність (О2.2): `Idempotency-Key` обов'язковий (немає - 400). Повтор із тим
         самим ключем і тим самим тілом повертає ту саму відповідь (і 201, і предметну відмову
-        409); з іншим тілом — 422 `idempotency_key_reused`; ключ ще обробляється іншим
-        запитом — 409 `idempotency_in_progress` з `Retry-After`. Помилка схеми (422
+        409); з іншим тілом - 422 `idempotency_key_reused`; ключ ще обробляється іншим
+        запитом - 409 `idempotency_in_progress` з `Retry-After`. Помилка схеми (422
         `validation_error`) не зберігається.
       tags: [cycles]
       parameters:
@@ -185,7 +293,7 @@ paths:
       operationId: listCycles
       summary: Мої цикли від найновіших (курсорна пагінація)
       description: |
-        Повертає лише цикли поточного користувача (`X-User-Id`) у порядку
+        Повертає лише цикли користувача, визначеного за JWT, у порядку
         `created_at DESC, id DESC`. Порядок повний: за однакового часу вирішує `id`.
 
         Щоб прочитати всі сторінки, клієнт передає отриманий `next_cursor` у параметр
@@ -210,7 +318,7 @@ paths:
                 $ref: "#/components/schemas/CyclePage"
               examples:
                 firstPage:
-                  summary: GET /v1/cycles?limit=2 — є наступна сторінка
+                  summary: GET /v1/cycles?limit=2 - є наступна сторінка
                   value:
                     items:
                       - id: "42"
@@ -239,7 +347,7 @@ paths:
                         finished_at: "2026-11-17T17:48:00Z"
                     next_cursor: eyJ0IjoiMjAyNi0xMS0xN1QxNzowMDowMFoiLCJpIjoiNDEifQ
                 lastPage:
-                  summary: Остання сторінка — next_cursor дорівнює null
+                  summary: Остання сторінка - next_cursor дорівнює null
                   value:
                     items:
                       - id: "40"
@@ -277,7 +385,7 @@ paths:
         - $ref: "#/components/parameters/CycleId"
       responses:
         "200":
-          description: Цикл; `ETag` — його поточна версія для `If-Match`
+          description: Цикл; `ETag` - його поточна версія для `If-Match`
           headers:
             ETag:
               $ref: "#/components/headers/ETag"
@@ -299,10 +407,10 @@ paths:
       operationId: changeCycleProgram
       summary: Змінити програму заброньованого циклу (умовна зміна, Д2.4)
       description: |
-        Змінює програму циклу в стані `held` (тривалість і вартість — за новою програмою).
+        Змінює програму циклу в стані `held` (тривалість і вартість - за новою програмою).
         Потрібен `If-Match` із поточним `ETag` циклу. Перевірка версії й запис виконуються
         однією інструкцією `UPDATE ... WHERE version = <If-Match>`: якщо цикл тим часом
-        змінили, відповідь — 412 з актуальним `ETag`; без заголовка — 428.
+        змінили, відповідь - 412 з актуальним `ETag`; без заголовка - 428.
       tags: [cycles]
       parameters:
         - $ref: "#/components/parameters/CycleId"
@@ -366,8 +474,8 @@ paths:
       summary: Скасувати бронювання (Д2.5)
       description: |
         `held` → `cancelled`, машина знову `available`. Повторне скасування повертає вже
-        зафіксований стан `cancelled` (200) і не звільняє машину вдруге — навіть якщо її вже
-        забронював інший користувач. Скасувати можна лише `held`; інший стан — 409.
+        зафіксований стан `cancelled` (200) і не звільняє машину вдруге - навіть якщо її вже
+        забронював інший користувач. Скасувати можна лише `held`; інший стан - 409.
       tags: [cycles]
       parameters:
         - $ref: "#/components/parameters/CycleId"
@@ -399,11 +507,11 @@ paths:
 
 components:
   securitySchemes:
-    userId:
-      type: apiKey
-      in: header
-      name: X-User-Id
-      description: Ідентифікатор заздалегідь створеного користувача (до ЛР3, далі — справжній вхід).
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Токен із POST /v1/auth/login; `X-User-Id` більше не приймається.
 
   headers:
     XRequestId:
@@ -435,7 +543,7 @@ components:
       required: true
       description: |
         Ключ наміру: клієнт створює його один раз (напр. UUID) і передає в усіх спробах того
-        самого бронювання. Область ключа — користувач і операція. Строк дії — 24 години.
+        самого бронювання. Область ключа - користувач і операція. Строк дії - 24 години.
       schema:
         type: string
         minLength: 1
@@ -445,7 +553,7 @@ components:
       name: If-Match
       in: header
       required: false
-      description: Поточний `ETag` циклу. Без заголовка — 428, застаріла версія — 412.
+      description: Поточний `ETag` циклу. Без заголовка - 428, застаріла версія - 412.
       schema:
         type: string
       example: '"1"'
@@ -481,9 +589,28 @@ components:
       example: eyJ0IjoiMjAyNi0xMS0xN1QxNzowMDowMFoiLCJpIjoiNDEifQ
 
   schemas:
+    AuthLogin:
+      type: object
+      additionalProperties: false
+      required: [ name, password ]
+      properties:
+        name:
+          type: string
+        password:
+          type: string
+          format: password
+    AuthToken:
+      type: object
+      required: [ access_token ]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          description: Тип токена (Bearer)
     Health:
       type: object
-      required: [status]
+      required: [ status ]
       properties:
         status:
           type: string
@@ -530,11 +657,11 @@ components:
       type: string
       enum: [standard_wash, quick_wash, standard_dry, quick_dry]
       description: |
-        Програма циклу (навчальні припущення; потужність — потужність машини, 2000 Вт):
-        `standard_wash` — пральна, 60 хв, 5000 коп.;
-        `quick_wash` — пральна, 30 хв, 3000 коп.;
-        `standard_dry` — сушильна, 45 хв, 4000 коп.;
-        `quick_dry` — сушильна, 25 хв, 2500 коп.
+        Програма циклу (навчальні припущення; потужність - потужність машини, 2000 Вт):
+        `standard_wash` - пральна, 60 хв, 5000 коп.;
+        `quick_wash` - пральна, 30 хв, 3000 коп.;
+        `standard_dry` - сушильна, 45 хв, 4000 коп.;
+        `quick_dry` - сушильна, 25 хв, 2500 коп.
 
     CycleStatus:
       type: string
@@ -745,8 +872,14 @@ components:
                 detail: Cursor is malformed; start again without cursor
                 code: invalid_cursor
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
+    LoginRateLimited:
+      description: Забагато невдалих спроб входу (Д3.3), тимчасове блокування
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     Unauthorized:
-      description: Немає або невідомий `X-User-Id`
+      description: Немає дійсного Bearer-токена (окрім маршруту входу - неправильні облікові дані)
       content:
         application/problem+json:
           schema:
@@ -757,7 +890,7 @@ components:
                 type: https://laundry.example.test/problems/unauthorized
                 title: Unauthorized
                 status: 401
-                detail: Header X-User-Id is required
+                detail: Authentication is required
                 code: unauthorized
                 request_id: 3f9d6c2e-1a4b-4c8d-9e0f-7a6b5c4d3e2f
     ValidationError:
@@ -832,7 +965,7 @@ components:
     MachineBusy:
       description: |
         Машину не можна забронювати (зайнята, поза обслуговуванням або програма не підходить
-        до типу) — нового бронювання немає; або запит із цим `Idempotency-Key` ще
+        до типу) - нового бронювання немає; або запит із цим `Idempotency-Key` ще
         обробляється (`idempotency_in_progress`, є `Retry-After`).
       headers:
         Retry-After:
