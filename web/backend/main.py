@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import db, idempotency, middleware, ratelimit
+from . import auth, db, idempotency, middleware, ratelimit, staff
 from .cycles import router as cycles_router
 from .jsonlog import INSTANCE, log
 from .machines import router as machines_router
@@ -44,6 +44,9 @@ app = FastAPI(
 )
 
 install_problem_handlers(app)
+app.include_router(auth.router)
+app.add_api_route("/v1/me", auth.me, methods=["GET"], tags=["auth"])
+app.include_router(staff.router)
 app.include_router(machines_router)
 app.include_router(cycles_router)
 
@@ -59,7 +62,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Content-Type", "X-User-Id", "X-Request-ID", "Idempotency-Key", "If-Match"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "Idempotency-Key", "If-Match"],
     expose_headers=["Location", "X-Request-ID", "X-Instance", "ETag", "Retry-After",
                     "Idempotent-Replayed"],
 )

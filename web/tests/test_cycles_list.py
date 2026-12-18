@@ -27,6 +27,7 @@ MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 # Схему беремо зі справжніх міграцій О1.2 (+ індекс О1.5), а не пишемо вручну.
 SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
                 "005_rate_limit.sql", "006_more_programs.sql"]
+AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');
@@ -47,6 +48,8 @@ def db():
         for name in SCHEMA_FILES:
             conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
         conn.exec_driver_sql(TEST_DATA)
+        for name in AUTH_MIGRATIONS:
+            conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
     yield engine
 
 
@@ -56,7 +59,15 @@ def client(db):
 
     from web.backend.main import app
 
-    return TestClient(app)
+    test_client = TestClient(app)
+    test_client.auth_headers = {}
+    for user_id, (name, password) in {
+        "1": ("Olena", "Student123!"), "2": ("Taras", "Student456!")
+    }.items():
+        login = test_client.post("/v1/auth/login", json={"name": name, "password": password})
+        assert login.status_code == 200, login.text
+        test_client.auth_headers[user_id] = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    return test_client
 
 
 _ids = itertools.count(1000)
@@ -79,7 +90,7 @@ def read_all(client, user="1", limit=2):
     ids, cursor, pages = [], None, 0
     while True:
         params = {"limit": limit} | ({"cursor": cursor} if cursor else {})
-        r = client.get("/v1/cycles", params=params, headers={"X-User-Id": user})
+        r = client.get("/v1/cycles", params=params, headers=client.auth_headers[str(user)])
         assert r.status_code == 200, r.text
         body = r.json()
         assert len(body["items"]) <= limit
@@ -116,10 +127,10 @@ def test_insert_between_pages_does_not_shift_next_page(client, db):
         add_cycle(db, 1, T0 - timedelta(minutes=k))
     before = expected_order(db)
 
-    r1 = client.get("/v1/cycles", params={"limit": 2}, headers={"X-User-Id": "1"}).json()
+    r1 = client.get("/v1/cycles", params={"limit": 2}, headers=client.auth_headers["1"]).json()
     add_cycle(db, 1, T0 + timedelta(minutes=1))  # новий найновіший цикл під час гортання
     r2 = client.get("/v1/cycles", params={"limit": 2, "cursor": r1["next_cursor"]},
-                    headers={"X-User-Id": "1"}).json()
+                    headers=client.auth_headers["1"]).json()
 
     seen = [c["id"] for c in r1["items"] + r2["items"]]
     assert seen == before[:4]  # жодного дубля (з offset тут повторився б рядок)
@@ -133,14 +144,14 @@ def test_only_own_cycles(client, db):
 
 
 def test_empty_list(client, db):
-    r = client.get("/v1/cycles", headers={"X-User-Id": "1"})
+    r = client.get("/v1/cycles", headers=client.auth_headers["1"])
     assert r.status_code == 200
     assert r.json() == {"items": [], "next_cursor": None}
 
 
 def test_item_shape_matches_contract(client, db):
     add_cycle(db, 1, T0)
-    item = client.get("/v1/cycles", headers={"X-User-Id": "1"}).json()["items"][0]
+    item = client.get("/v1/cycles", headers=client.auth_headers["1"]).json()["items"][0]
     assert set(item) == {"id", "machine_id", "program", "duration_min", "status", "version",
                          "price_kopecks", "currency", "created_at", "expires_at",
                          "started_at", "finished_at"}
@@ -151,7 +162,7 @@ def test_item_shape_matches_contract(client, db):
 
 @pytest.mark.parametrize("cursor", ["garbage", "eyJ0IjoxfQ", "e30"])
 def test_corrupted_cursor_gives_400_problem(client, db, cursor):
-    r = client.get("/v1/cycles", params={"cursor": cursor}, headers={"X-User-Id": "1"})
+    r = client.get("/v1/cycles", params={"cursor": cursor}, headers=client.auth_headers["1"])
     assert r.status_code == 400
     assert r.headers["content-type"].startswith("application/problem+json")
     assert r.json()["code"] == "invalid_cursor"
@@ -161,14 +172,14 @@ def test_cursor_with_wrong_id_type_gives_400(client, db):
     from web.backend.cursor import encode_cursor
 
     bad = encode_cursor(T0, "not-a-number")
-    r = client.get("/v1/cycles", params={"cursor": bad}, headers={"X-User-Id": "1"})
+    r = client.get("/v1/cycles", params={"cursor": bad}, headers=client.auth_headers["1"])
     assert r.status_code == 400
     assert r.json()["code"] == "invalid_cursor"
 
 
 @pytest.mark.parametrize("limit", [0, 51, "abc"])
 def test_limit_out_of_range_gives_422_problem(client, db, limit):
-    r = client.get("/v1/cycles", params={"limit": limit}, headers={"X-User-Id": "1"})
+    r = client.get("/v1/cycles", params={"limit": limit}, headers=client.auth_headers["1"])
     assert r.status_code == 422
     assert r.headers["content-type"].startswith("application/problem+json")
     body = r.json()

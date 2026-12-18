@@ -30,15 +30,16 @@ const cycle = (id, extra = {}) => ({
     expires_at: "2026-11-18T18:15:00Z", started_at: null, finished_at: null, ...extra,
 });
 
-test("бронювання надсилає X-User-Id і тіло за контрактом", async () => {
+test("бронювання надсилає JWT і тіло за контрактом", async () => {
     const fetch = fakeFetch(() => reply(201, cycle("42"), {location: "/v1/cycles/42", "x-request-id": "r1"}));
-    const api = createApi({baseUrl: "http://nginx:8080/", userId: "1", fetchImpl: fetch});
+    const api = createApi({baseUrl: "http://nginx:8080/", token: "test-jwt-token", fetchImpl: fetch});
     const result = await api.createCycle(1, "standard_wash");
 
     const {url, init} = fetch.calls[0];
     assert.equal(url, "http://nginx:8080/v1/cycles");
     assert.equal(init.method, "POST");
-    assert.equal(init.headers["X-User-Id"], "1");
+    assert.equal(init.headers["Authorization"], "Bearer test-jwt-token");
+    assert.equal("X-User-Id" in init.headers, false);
     assert.deepEqual(JSON.parse(init.body), {machine_id: "1", program: "standard_wash"});
     assert.equal(result.location, "/v1/cycles/42");
     assert.equal(result.requestId, "r1");
@@ -47,7 +48,7 @@ test("бронювання надсилає X-User-Id і тіло за конт�
 
 test("невідоме додаткове поле відповіді не порушує роботу клієнта", async () => {
     const fetch = fakeFetch(() => reply(201, cycle("7", {floor_power_w: 4000, tariff: {night: true}})));
-    const api = createApi({userId: "1", fetchImpl: fetch});
+    const api = createApi({token: "test-jwt-token", fetchImpl: fetch});
     const {cycle: c} = await api.createCycle("1", "standard_wash");
     assert.equal(c.id, "7");
     assert.equal("floor_power_w" in c, false);
@@ -59,7 +60,7 @@ test("Problem Details: status, code, errors і request_id доступні кл�
         type: "https://laundry.example.test/problems/machine-busy", title: "Machine is busy",
         status: 409, code: "machine_busy", detail: "Machine 1 already has an active cycle", request_id: "abc",
     };
-    const api = createApi({userId: "1", fetchImpl: fakeFetch(() => reply(409, body))});
+    const api = createApi({token: "test-jwt-token", fetchImpl: fakeFetch(() => reply(409, body))});
     await assert.rejects(api.createCycle("1", "standard_wash"), (error) => {
         assert.ok(error instanceof Problem);
         assert.equal(error.status, 409);
@@ -71,7 +72,7 @@ test("Problem Details: status, code, errors і request_id доступні кл�
 });
 
 test("відповідь не у форматі Problem (502 від nginx) теж стає Problem", async () => {
-    const api = createApi({userId: "1", fetchImpl: fakeFetch(() => reply(502, "<html>Bad Gateway</html>", {"x-request-id": "n1"}))});
+    const api = createApi({token: "test-jwt-token", fetchImpl: fakeFetch(() => reply(502, "<html>Bad Gateway</html>", {"x-request-id": "n1"}))});
     await assert.rejects(api.listMachines(), (error) => {
         assert.ok(error instanceof Problem);
         assert.equal(error.status, 502);
@@ -82,7 +83,7 @@ test("відповідь не у форматі Problem (502 від nginx) те�
 });
 
 test("недоступний сервер — NetworkError", async () => {
-    const api = createApi({userId: "1", fetchImpl: async () => { throw new TypeError("fetch failed"); }});
+    const api = createApi({token: "test-jwt-token", fetchImpl: async () => { throw new TypeError("fetch failed"); }});
     await assert.rejects(api.health(), NetworkError);
 });
 
@@ -93,7 +94,7 @@ test("клієнт читає всі сторінки списку за next_cur
         c2: {items: [cycle("1")], next_cursor: null},
     };
     const fetch = fakeFetch((url) => reply(200, pages[url.searchParams.get("cursor") ?? ""]));
-    const api = createApi({userId: "1", fetchImpl: fetch});
+    const api = createApi({token: "test-jwt-token", fetchImpl: fetch});
     const seen = [];
     const {items, pages: count} = await api.listAllCycles({limit: 2, onPage: (n) => seen.push(n)});
 
@@ -105,6 +106,50 @@ test("клієнт читає всі сторінки списку за next_cur
 });
 
 test("повторений курсор не зациклює клієнта", async () => {
-    const api = createApi({userId: "1", fetchImpl: fakeFetch(() => reply(200, {items: [cycle("1")], next_cursor: "same"}))});
+    const api = createApi({token: "test-jwt-token", fetchImpl: fakeFetch(() => reply(200, {items: [cycle("1")], next_cursor: "same"}))});
     await assert.rejects(api.listAllCycles({limit: 1}), /той самий курсор/);
+});
+
+test("вхід повертає JWT", async () => {
+    const fetch = fakeFetch(() => reply(200, {
+        access_token: "jwt-123",
+        token_type: "bearer",
+        expires_in: 1800,
+    }));
+
+    const api = createApi({fetchImpl: fetch});
+    const result = await api.login("Student 1", "Student123!");
+
+    assert.equal(new URL(fetch.calls[0].url).pathname, "/v1/auth/login");
+    assert.equal(fetch.calls[0].init.method, "POST");
+    assert.deepEqual(JSON.parse(fetch.calls[0].init.body), {
+        name: "Student 1",
+        password: "Student123!",
+    });
+    assert.equal(result.access_token, "jwt-123");
+});
+
+test("запит /v1/me передає JWT", async () => {
+    const fetch = fakeFetch(() => reply(200, {
+        id: "1", name: "Student 1", role: "user",
+    }));
+
+    const api = createApi({token: "jwt-123", fetchImpl: fetch});
+    const user = await api.me();
+
+    assert.equal(fetch.calls[0].init.headers["Authorization"], "Bearer jwt-123");
+    assert.equal(user.role, "user");
+});
+
+test("вихід надсилає JWT", async () => {
+    const fetch = fakeFetch(() => reply(200, {
+        message: "Logged out",
+    }));
+
+    const api = createApi({token: "jwt-123", fetchImpl: fetch});
+    await api.logout();
+
+    assert.equal(new URL(fetch.calls[0].url).pathname, "/v1/auth/logout");
+    assert.equal(fetch.calls[0].init.method, "POST");
+    assert.equal(fetch.calls[0].init.headers["Authorization"], "Bearer jwt-123");
 });

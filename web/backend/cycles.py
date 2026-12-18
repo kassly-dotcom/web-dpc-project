@@ -108,6 +108,16 @@ def list_cycles(
         params |= {"after_t": after_t, "after_id": after_id}
 
     try:
+        # Оновлення прострочених бронювань перед отриманням списку циклів.
+        conn.exec_driver_sql(
+            """UPDATE cycle
+            SET status = 'expired', version = version + 1
+            WHERE user_id = %(user_id)s::bigint
+              AND status = 'held'
+              AND expires_at <= now()""",
+            {"user_id": user_id},
+        )
+        conn.commit()
         rows = conn.exec_driver_sql(sql, params).all()
     except DataError as exc:  # напр., id у курсорі не відповідає типу стовпця
         conn.rollback()

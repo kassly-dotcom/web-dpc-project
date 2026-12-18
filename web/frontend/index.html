@@ -24,14 +24,19 @@
         <label>Адреса системи (nginx)
             <input id="api" placeholder="http://localhost:8080">
         </label>
-        <label>Користувач (X-User-Id)
-            <select id="user">
-                <option value="1">1 — Student 1</option>
-                <option value="2">2 — Student 2</option>
-                <option value="3">3 — Commandant</option>
-                <option value="">без користувача (401)</option>
-            </select>
-        </label>
+        <!-- О3.4. Вхід і вихід користувача через JWT. -->
+        <form id="login-form" class="row" method="post">
+            <label>Логін
+                <input name="name" value="Student 1" required>
+            </label>
+            <label>Пароль
+                <input name="password" type="password" required>
+            </label>
+            <button type="submit">Увійти</button>
+        </form>
+
+        <button id="logout" type="button" disabled>Вийти</button>
+        <p id="auth-info" class="muted">Вхід не виконано</p>
         <button id="health" type="button">Перевірити /health</button>
     </div>
     <p id="health-out" class="muted"></p>
@@ -91,6 +96,22 @@
     </table>
 </section>
 
+<!-- О3.4. Демонстрація доступу до чужого об'єкта та функції персоналу. -->
+<section class="card">
+    <h2>Перевірка прав доступу</h2>
+
+    <div class="row">
+        <label>ID циклу
+            <input id="check-cycle-id" placeholder="Наприклад, 1">
+        </label>
+        <button id="check-foreign" type="button">
+            Перевірити доступ до циклу
+        </button>
+        <button id="check-staff" type="button">
+            Функція персоналу
+        </button>
+    </div>
+</section>
 <script type="module" src="app.js"></script>
 </body>
 </html>
