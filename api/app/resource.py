@@ -3,6 +3,9 @@
 
 import asyncio
 
+from contextlib import nullcontext
+from .jsonlog import log
+
 from . import config, db
 from .workers import Job
 
@@ -11,7 +14,7 @@ from .workers import Job
 _UNPROTECTED_RACE_WINDOW_S = 0.05
 
 
-async def start_cycle(job: Job) -> str | None:
+async def start_cycle(job: Job, *, connection=None) -> str | None:
     """
     None — ресурс успішно виділено.
     Рядок — причина відхилення запиту.
@@ -25,7 +28,7 @@ async def start_cycle(job: Job) -> str | None:
     if mode not in {"locked", "unprotected"}:
         raise ValueError(f"Unknown RESOURCE_MODE: {mode}")
 
-    async with db.connection() as conn:
+    async with (db.connection() if connection is None else nullcontext(connection)) as conn:
         async with conn.transaction():
 
             if mode == "locked":
@@ -111,6 +114,79 @@ async def start_cycle(job: Job) -> str | None:
             )
 
     return None
+
+async def accept_effect(job: Job) -> str | None:
+    """О3.3. Атомарне приймання ефекту за ключем cycle_id."""
+
+    async with db.connection() as conn:
+        async with conn.transaction():
+
+            # Блокування запиту захищає від одночасного повтору ефекту.
+            request = await (
+                await conn.execute(
+                    """
+                    SELECT state FROM cycle_start
+                    WHERE id = %s AND cycle_id = %s
+                      AND machine_id = %s AND floor_id = %s
+                      AND power_w = %s
+                    FOR UPDATE
+                    """,
+                    (
+                        int(job.id),
+                        job.cycle_id,
+                        int(job.machine_id),
+                        int(job.floor_id),
+                        job.power_w,
+                    ),
+                )
+            ).fetchone()
+
+            if request is None:
+                raise RuntimeError("Unknown or mismatched cycle start")
+
+            # Перевіряємо, чи ефект уже був прийнятий.
+            saved = await (
+                await conn.execute(
+                    """
+                    SELECT job_id, decision, reason
+                    FROM cycle_start_effect
+                    WHERE cycle_id = %s
+                    """,
+                    (job.cycle_id,),
+                )
+            ).fetchone()
+
+            if saved is not None:
+                if saved["job_id"] != int(job.id):
+                    raise RuntimeError("Effect belongs to another request")
+
+                log(
+                    "effect.replayed",
+                    cycle_id=job.cycle_id,
+                    decision=saved["decision"],
+                )
+
+                return saved["reason"]
+
+            if request["state"] != "processing":
+                raise RuntimeError("Cycle start is not processing")
+
+            # Виділення потужності в поточній транзакції.
+            reason = await start_cycle(job, connection=conn)
+            decision = "done" if reason is None else "rejected"
+
+            # Збереження рішення в тій самій транзакції.
+            await conn.execute(
+                """
+                INSERT INTO cycle_start_effect
+                    (cycle_id, job_id, decision, reason)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (job.cycle_id, int(job.id), decision, reason),
+            )
+
+            return reason
+
 async def release_cycle(cycle_id: str) -> bool | None:
     """
     True — потужність звільнено.

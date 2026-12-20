@@ -54,7 +54,7 @@ Pay = Callable[[Job], Awaitable[object]]
 
 class WorkerPool:
     def __init__(self, queue: asyncio.Queue, store: Store, effect: Effect,
-                 size: int | None = None, pay: Pay = payment.charge) -> None:
+                 size: int | None = None, pay: Pay | None = payment.charge) -> None:
         self.queue = queue
         self.store = store
         self.effect = effect
@@ -95,7 +95,8 @@ class WorkerPool:
         state, reason = "failed", None
         try:
             await self.store.mark_processing(job.id)
-            await self.pay(job)  # повільний виклик - поза критичною секцією
+            if self.pay is not None:
+                await self.pay(job)  # повільний виклик - поза критичною секцією
             reason = await self.effect(job)  # предметна зміна: перевірка й зміна ресурсу разом (О1.4)
             state = "done" if reason is None else "rejected"
         except Exception as exc:  # noqa: BLE001 - будь-яка помилка оброблення означає failed
