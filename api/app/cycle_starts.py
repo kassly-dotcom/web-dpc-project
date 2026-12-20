@@ -15,9 +15,10 @@
 import asyncio
 from datetime import UTC
 from typing import Annotated
+from contextlib import nullcontext
 
 import psycopg
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Header, Path
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -103,7 +104,15 @@ def _num(value) -> float | None:
 
 
 @router.post("/cycle-starts", status_code=202)
-async def create_cycle_start(body: CycleStartIn) -> JSONResponse:
+async def create_cycle_start(
+        body: CycleStartIn,
+        idempotency_key: Annotated[
+            str | None, Header(alias="Idempotency-Key")
+        ] = None,
+) -> JSONResponse:
+    if idempotency_key is not None:
+        return await _create_with_key(body, idempotency_key)
+
     arrived = timing.now()  # О1.5: момент надходження - до бази й черги
     # О1.2: перевірка місця й бронювання - одна дія; немає місця - 429 без звернення до бази.
     try:
@@ -130,9 +139,14 @@ async def create_cycle_start(body: CycleStartIn) -> JSONResponse:
     return JSONResponse(jsonable_encoder(_state(row)), status_code=202, headers={"Location": f"/v1/cycle-starts/{job.id}"})
 
 
-async def _insert(body: CycleStartIn) -> dict | None:
+async def _insert(
+    body: CycleStartIn, *, connection=None
+) -> dict | None:
     """Рядок запиту в cycle_start; None - такий cycle_id уже приймали раніше."""
-    async with db.connection() as conn:
+    async with (
+            db.connection() if connection is None
+            else nullcontext(connection)
+    ) as conn:
         try:
             row = await (await conn.execute(
                 """INSERT INTO cycle_start (cycle_id, machine_id, floor_id, power_w)
@@ -144,6 +158,147 @@ async def _insert(body: CycleStartIn) -> dict | None:
         except psycopg.errors.ForeignKeyViolation:
             raise Problem(404, "floor-not-found", "Floor not found", f"Floor {body.floor_id} is unknown") from None
     return row
+
+def _check_same_body(row: dict, body: CycleStartIn) -> None:
+    """Перевірка відповідності повторного запиту."""
+
+    if (
+        str(row["cycle_id"]) != body.cycle_id
+        or str(row["machine_id"]) != body.machine_id
+        or str(row["floor_id"]) != body.floor_id
+        or row["power_w"] != body.power_w
+    ):
+        raise Problem(
+            409,
+            "idempotency-conflict",
+            "Idempotency conflict",
+            "The key was already used with a different request body",
+        )
+
+
+async def _create_with_key(
+    body: CycleStartIn,
+    key: str,
+) -> JSONResponse:
+    """Д3.3. Ідемпотентне приймання HTTP-запитів."""
+
+    if not key.strip() or len(key) > 255:
+        raise Problem(
+            400,
+            "invalid-idempotency-key",
+            "Invalid Idempotency-Key",
+        )
+
+    arrived = timing.now()
+    reserved = False
+    created = False
+
+    try:
+        async with db.connection() as conn:
+            async with conn.transaction():
+
+                # Серіалізація запитів з однаковим ключем.
+                await conn.execute(
+                    """
+                    SELECT pg_advisory_xact_lock(
+                        hashtextextended(%s, 0)
+                    )
+                    """,
+                    (f"dpc:http:{key}",),
+                )
+
+                # Перевіряємо, чи ключ уже використовувався.
+                row = await (
+                    await conn.execute(
+                        """
+                        SELECT cs.*
+                        FROM cycle_start_idempotency AS ik
+                        JOIN cycle_start AS cs
+                            ON cs.id = ik.job_id
+                        WHERE ik.idempotency_key = %s
+                        """,
+                        (key,),
+                    )
+                ).fetchone()
+
+                if row is not None:
+                    _check_same_body(row, body)
+
+                else:
+                    # Перевіряємо наявний запит за cycle_id.
+                    row = await (
+                        await conn.execute(
+                            """
+                            SELECT * FROM cycle_start
+                            WHERE cycle_id = %s
+                            """,
+                            (body.cycle_id,),
+                        )
+                    ).fetchone()
+
+                    if row is None:
+                        # Місце потрібне лише новому запиту.
+                        try:
+                            ADMISSION.reserve()
+                        except QueueFull:
+                            raise ADMISSION.too_many() from None
+
+                        reserved = True
+
+                        row = await _insert(
+                            body, connection=conn
+                        )
+
+                        created = row is not None
+
+                        if row is None:
+                            row = await (
+                                await conn.execute(
+                                    """
+                                    SELECT * FROM cycle_start
+                                    WHERE cycle_id = %s
+                                    """,
+                                    (body.cycle_id,),
+                                )
+                            ).fetchone()
+
+                    _check_same_body(row, body)
+
+                    # Зберігаємо ключ у тій самій транзакції.
+                    await conn.execute(
+                        """
+                        INSERT INTO cycle_start_idempotency
+                            (idempotency_key, job_id)
+                        VALUES (%s, %s)
+                        """,
+                        (key, row["id"]),
+                    )
+
+        # Додаємо до черги після фіксації транзакції.
+        if created:
+            job = Job(
+                str(row["id"]),
+                body.cycle_id,
+                body.machine_id,
+                body.floor_id,
+                body.power_w,
+            )
+
+            timing.received(job.id, at=arrived)
+            ADMISSION.commit(job)
+            reserved = False
+
+        return JSONResponse(
+            jsonable_encoder(_state(row)),
+            status_code=202 if created else 200,
+            headers={
+                "Location": f"/v1/cycle-starts/{row['id']}"
+            },
+        )
+
+    finally:
+        if reserved:
+            ADMISSION.release()
 
 
 @router.get("/cycle-starts/{start_id}")

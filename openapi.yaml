@@ -104,6 +104,15 @@ paths:
         запит при цьому не зберігається.
       x-course: receiver
       tags: [cycle-starts]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Ключ ідемпотентності HTTP-запиту
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
       requestBody:
         required: true
         content:
@@ -160,6 +169,12 @@ paths:
           $ref: "#/components/responses/NotFound"
         "429":
           $ref: "#/components/responses/TooManyRequests"
+        "409":
+          description: Ключ уже використано з іншим тілом запиту
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /v1/cycle-starts/{id}:
     get:
@@ -532,6 +547,15 @@ components:
               $ref: "#/components/schemas/Percentiles"
             service_ms:
               $ref: "#/components/schemas/Percentiles"
+          ray_in_flight:
+            type: integer
+            description: Поточна кількість незавершених задач Ray
+          ray_in_flight_peak:
+            type: integer
+            description: Максимальна кількість незавершених задач Ray
+          ray_in_flight_limit:
+            type: integer
+            description: Ліміт незавершених задач Ray
 
     ComputeRequest:
       type: object

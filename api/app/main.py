@@ -24,19 +24,39 @@ from . import compute, config, cycle_starts, db, metrics, middleware, parallel, 
 from .jsonlog import log
 from .workers import WorkerPool
 
-# O1.3: exactly WORKERS workers read the bounded queue of O1.2 and start cycles through O1.4
-pool = WorkerPool(cycle_starts.queue, cycle_starts.STORE, resource.start_cycle, size=config.WORKERS)
+# О3.1. Вибір локального або розподіленого виконання.
+if config.EXECUTION == "ray":
+    from . import ray_tasks
+
+    pool = WorkerPool(
+        cycle_starts.queue,
+        cycle_starts.STORE,
+        ray_tasks.execute,
+        size=config.IN_FLIGHT_LIMIT,
+        pay=None,
+    )
+else:
+    pool = WorkerPool(
+        cycle_starts.queue,
+        cycle_starts.STORE,
+        resource.start_cycle,
+        size=config.WORKERS,
+    )
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await db.open_pool()
+    if config.EXECUTION == "ray":
+        ray_tasks.connect()
     pool.start()
-    log("api.started", workers=config.WORKERS, queue_capacity=config.QUEUE_CAPACITY)
+    log("api.started", workers=pool.size, queue_capacity=config.QUEUE_CAPACITY)
 
     yield
 
     await pool.stop()
+    if config.EXECUTION == "ray":
+        ray_tasks.disconnect()
     parallel.shutdown_warm_pools()  # ЛР2: процеси теплого пулу розрахунку
     # TODO (D1.4): stop accepting, process what was accepted, then stop the workers
     await db.close_pool()
@@ -56,6 +76,8 @@ problems.install(app)
 app.include_router(service.router)
 app.include_router(cycle_starts.router)
 app.include_router(compute.router)  # ЛР2
+if config.EXECUTION == "ray":
+    app.include_router(ray_tasks.router)
 
 # O1.5: values of /metrics that only the service knows
 metrics.gauge("queue_length", cycle_starts.queue.qsize)
@@ -67,3 +89,9 @@ metrics.gauge("rejected_429", lambda: cycle_starts.ADMISSION.refused)
 metrics.gauge("finished", lambda: dict(pool.finished))
 metrics.gauge("stages_ms", timing.summary)
 metrics.gauge("compute_running", compute.running)  # ЛР2: розрахунки, що зараз виконуються
+
+# О3.2. Моніторинг кількості незавершених задач Ray.
+if config.EXECUTION == "ray":
+    metrics.gauge("ray_in_flight", lambda: ray_tasks.in_flight)
+    metrics.gauge("ray_in_flight_peak", lambda: ray_tasks.peak_in_flight)
+    metrics.gauge("ray_in_flight_limit", lambda: config.IN_FLIGHT_LIMIT)
