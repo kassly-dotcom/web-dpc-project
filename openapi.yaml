@@ -36,6 +36,8 @@ tags:
 
   - name: reports
     description: Пакетні звіти Spark (ЛР4)
+  - name: panel
+    description: Потокова панель machine-telemetry і пакетний розрахунок тих самих вікон (ЛР5)
 
 paths:
   /health:
@@ -489,6 +491,103 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/panel:
+    get:
+      operationId: getPanel
+      summary: Фіналізовані вікна потокової задачі
+      description: |
+        Вікна 1 хв [початок, кінець) за часом події, ключ floor_id: середня сумарна потужність
+        поверху - спочатку сума power_w у кожен 10-секундний момент, потім середнє цих сум.
+        Лише вікна, які потокова задача вже не оновлюватиме: режим append видає вікно, коли межа
+        часу подій (watermark) пройшла його кінець. Час - UTC, ISO 8601 з Z і мілісекундами.
+        До вікна додано ліміт поверху, поріг 90 % ліміту й ознаку over_threshold.
+      tags: [panel]
+      responses:
+        "200":
+          description: Вікна й стан потокової задачі
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [windows, stream]
+                properties:
+                  windows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PanelWindow"
+                  stream:
+                    oneOf:
+                      - $ref: "#/components/schemas/StreamState"
+                      - type: "null"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/panel/batch:
+    get:
+      operationId: getPanelBatch
+      summary: Ті самі вікна пакетним розрахунком (О5.5)
+      description: |
+        Останній опублікований результат spark/jobs/panel_batch.py: уся тема machine-telemetry,
+        дублі прибрано за event_id, ті самі правила агрегування (panel_rules.py).
+      tags: [panel]
+      responses:
+        "200":
+          description: Вікна, опис пакетного розрахунку й стан задачі
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [windows, batch, job]
+                properties:
+                  windows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PanelWindow"
+                  batch:
+                    type: [object, "null"]
+                  job:
+                    type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/panel/batch/refresh:
+    post:
+      operationId: refreshPanelBatch
+      summary: Запустити пакетний розрахунок панелі в Spark
+      tags: [panel]
+      responses:
+        "202":
+          description: Розрахунок запущено; результат - GET /v1/panel/batch
+          headers:
+            Location:
+              schema:
+                type: string
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [run, state, job]
+                properties:
+                  run:
+                    type: string
+                  state:
+                    type: string
+                  job:
+                    type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Пакетний розрахунок уже виконується
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Запускач Spark недоступний
+
 components:
   securitySchemes:
     apiToken:
@@ -875,6 +974,73 @@ components:
                 type: number
               sum:
                 type: [number, "null"]
+    PanelWindow:
+      type: object
+      required: [floor_id, window_start, window_end, avg_power_w, moments, events, threshold_w, over_threshold]
+      properties:
+        floor_id:
+          type: integer
+          example: 1
+        window_start:
+          type: string
+          description: Початок вікна, UTC, ISO 8601 з Z (входить у вікно)
+          example: "2026-10-12T08:01:00.000Z"
+        window_end:
+          type: string
+          description: Кінець вікна (не входить; подія точно на межі - у наступному вікні)
+          example: "2026-10-12T08:02:00.000Z"
+        avg_power_w:
+          type: number
+          description: Середня за хвилину сумарна потужність поверху, Вт
+          example: 10000.0
+        moments:
+          type: integer
+          description: Скільки 10-секундних моментів увійшло у вікно
+          example: 6
+        events:
+          type: integer
+          description: Скільки різних подій увійшло у вікно
+          example: 60
+        limit_w:
+          type: [integer, "null"]
+          example: 10000
+        threshold_w:
+          type: [number, "null"]
+          description: Поріг - 90 % ліміту поверху
+          example: 9000.0
+        over_threshold:
+          type: boolean
+        batch_id:
+          type: integer
+          description: Мікропакет, що записав вікно (лише потік, службове поле)
+        written_at:
+          type: string
+          description: Коли вікно записано (лише потік, службове поле)
+    StreamState:
+      type: object
+      description: Останній запуск потокової задачі за stream_progress і stream_batches
+      properties:
+        name:
+          type: string
+        watermark_s:
+          type: integer
+        dedup:
+          type: boolean
+        last_batch_id:
+          type: integer
+        watermark:
+          type: [string, "null"]
+          description: Поточна межа часу подій
+        input_rows:
+          type: integer
+        dropped_events:
+          type: integer
+          description: Події, відкинуті межею часу подій
+        written_batches:
+          type: integer
+        replayed_batches:
+          type: integer
+          description: Повтори вже записаних мікропакетів після відновлення
     Problem:
       type: object
       description: Problem Details (RFC 9457)
