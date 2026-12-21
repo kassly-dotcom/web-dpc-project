@@ -186,12 +186,15 @@ class Lab:
         starts = sum(1 for line in logs.splitlines() if '"event": "stream.query"' in line and f'"stream": "{name}"' in line)
         replayed = [json.loads(line) for line in logs.splitlines() if '"event": "stream.batch_replayed"' in line]
 
-        # затримка: від моменту, коли надіслано першу подію після кінця вікна, до появи вікна в панелі
+        # затримка: від надсилання першої події після кінця вікна до запису вікна в базу (written_at).
+        # Час запису ставить PostgreSQL, тож затримка не залежить від того, коли сценарій опитав панель.
         latencies = []
-        for (_floor_id, start), at in seen.items():
-            end_s = (telemetry.parse_time(start) - START).total_seconds() + telemetry.WINDOW_S
+        for w in panel["windows"]:
+            end_s = (telemetry.parse_time(w["window_start"]) - START).total_seconds() + telemetry.WINDOW_S
             closed = next((t for item, t in zip(sent, times, strict=True) if item.arrival_s >= end_s), times[-1])
-            latencies.append(at - closed)
+            written = telemetry.parse_time(w["written_at"]).timestamp() if w.get("written_at") else seen[
+                (w["floor_id"], w["window_start"])]
+            latencies.append(written - closed)
 
         windows = panel["windows"]
         mismatches = compare(windows, reference)
