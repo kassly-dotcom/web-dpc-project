@@ -1,0 +1,16 @@
+{
+  "state": "done",
+  "groups": 300,
+  "input_rows": 5000,
+  "busy_minutes": 202405,
+  "report": {
+    "run": "20261221-105016-20745c",
+    "dataset": "small",
+    "mode": "baseline",
+    "partitions": 16,
+    "app_id": "app-20261221105025-0000",
+    "compute_s": 10.007504254986998
+  },
+  "reference_match": true,
+  "tolerance": 1e-09
+}

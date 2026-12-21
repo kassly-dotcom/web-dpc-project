@@ -1,0 +1,13 @@
+{
+  "rows": 5000,
+  "dorms": 20,
+  "seed": 27,
+  "hot_key": 1,
+  "hot_rows": 2000,
+  "hot_share": 0.4,
+  "parquet_bytes": 80247,
+  "parquet_mib": 0.077,
+  "observation_days": 30,
+  "python_version": "3.14.11",
+  "pyarrow_version": "27.0.0"
+}

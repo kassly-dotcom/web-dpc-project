@@ -37,6 +37,13 @@ dpc:
     - О3.2   # обмеження кількості незавершених задач Ray
     - Д3.3   # ідемпотентність HTTP API
     - Д3.4   # повільний приймач і зворотний тиск
+    - О4.1   # історія та довідник у Parquet
+    - О4.4   # фізичний план і дослідження перекосу
+    - О4.5   # відновлення після втрати executor
+    - Д4.1   # порівняння Salting та AQE
+    - Д4.2   # Broadcast Join та Shuffle Join
+    - Д4.3   # атомарна публікація звіту
+    - Д4.4   # вплив кількості partitions
   services:
     api: api
   load_s: 10
@@ -61,3 +68,12 @@ dpc:
         - local
     async_body:
       async: true
+
+  # ЛР4: перевірка пакетного звіту Spark за еталоном
+  reports:
+    wait_field: job.state
+    field: rows
+    keys:
+      - dorm
+      - hour
+    tolerance: 1.0e-9

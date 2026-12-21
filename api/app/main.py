@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import compute, config, cycle_starts, db, metrics, middleware, parallel, problems, resource, service, timing
+from . import reports
 from .jsonlog import log
 from .workers import WorkerPool
 
@@ -75,6 +76,7 @@ app.add_middleware(
 problems.install(app)
 app.include_router(service.router)
 app.include_router(cycle_starts.router)
+app.include_router(reports.router)
 app.include_router(compute.router)  # ЛР2
 if config.EXECUTION == "ray":
     app.include_router(ray_tasks.router)

@@ -1,0 +1,2407 @@
+{
+  "rows": [
+    {
+      "dorm": 1,
+      "hour": 8,
+      "cycles": 20000,
+      "busy_minutes": 762272,
+      "mean_busy_minutes": 38.1136,
+      "load_share": 0.6352266666666667
+    },
+    {
+      "dorm": 1,
+      "hour": 9,
+      "cycles": 24700,
+      "busy_minutes": 482938,
+      "mean_busy_minutes": 19.552145748987854,
+      "load_share": 0.40244833333333335
+    },
+    {
+      "dorm": 1,
+      "hour": 10,
+      "cycles": 17779,
+      "busy_minutes": 354600,
+      "mean_busy_minutes": 19.944878789583218,
+      "load_share": 0.2955
+    },
+    {
+      "dorm": 1,
+      "hour": 11,
+      "cycles": 20000,
+      "busy_minutes": 761273,
+      "mean_busy_minutes": 38.06365,
+      "load_share": 0.6343941666666667
+    },
+    {
+      "dorm": 1,
+      "hour": 12,
+      "cycles": 24689,
+      "busy_minutes": 484240,
+      "mean_busy_minutes": 19.61359309814087,
+      "load_share": 0.40353333333333335
+    },
+    {
+      "dorm": 1,
+      "hour": 13,
+      "cycles": 17827,
+      "busy_minutes": 354827,
+      "mean_busy_minutes": 19.903909799741964,
+      "load_share": 0.29568916666666667
+    },
+    {
+      "dorm": 1,
+      "hour": 14,
+      "cycles": 20000,
+      "busy_minutes": 762074,
+      "mean_busy_minutes": 38.1037,
+      "load_share": 0.6350616666666666
+    },
+    {
+      "dorm": 1,
+      "hour": 15,
+      "cycles": 24667,
+      "busy_minutes": 482091,
+      "mean_busy_minutes": 19.543965622086187,
+      "load_share": 0.4017425
+    },
+    {
+      "dorm": 1,
+      "hour": 16,
+      "cycles": 17847,
+      "busy_minutes": 354190,
+      "mean_busy_minutes": 19.845912478287666,
+      "load_share": 0.29515833333333336
+    },
+    {
+      "dorm": 1,
+      "hour": 17,
+      "cycles": 20000,
+      "busy_minutes": 762855,
+      "mean_busy_minutes": 38.14275,
+      "load_share": 0.6357125
+    },
+    {
+      "dorm": 1,
+      "hour": 18,
+      "cycles": 24752,
+      "busy_minutes": 482508,
+      "mean_busy_minutes": 19.493697478991596,
+      "load_share": 0.40209
+    },
+    {
+      "dorm": 1,
+      "hour": 19,
+      "cycles": 17878,
+      "busy_minutes": 358347,
+      "mean_busy_minutes": 20.044020583957938,
+      "load_share": 0.2986225
+    },
+    {
+      "dorm": 1,
+      "hour": 20,
+      "cycles": 20000,
+      "busy_minutes": 764722,
+      "mean_busy_minutes": 38.2361,
+      "load_share": 0.6372683333333333
+    },
+    {
+      "dorm": 1,
+      "hour": 21,
+      "cycles": 24696,
+      "busy_minutes": 483587,
+      "mean_busy_minutes": 19.581592160673793,
+      "load_share": 0.4029891666666667
+    },
+    {
+      "dorm": 1,
+      "hour": 22,
+      "cycles": 17815,
+      "busy_minutes": 355241,
+      "mean_busy_minutes": 19.940555711479092,
+      "load_share": 0.29603416666666665
+    },
+    {
+      "dorm": 2,
+      "hour": 8,
+      "cycles": 1533,
+      "busy_minutes": 58454,
+      "mean_busy_minutes": 38.13046314416177,
+      "load_share": 0.04871166666666667
+    },
+    {
+      "dorm": 2,
+      "hour": 9,
+      "cycles": 1973,
+      "busy_minutes": 38911,
+      "mean_busy_minutes": 19.721743537759757,
+      "load_share": 0.032425833333333334
+    },
+    {
+      "dorm": 2,
+      "hour": 10,
+      "cycles": 1428,
+      "busy_minutes": 28205,
+      "mean_busy_minutes": 19.75140056022409,
+      "load_share": 0.023504166666666666
+    },
+    {
+      "dorm": 2,
+      "hour": 11,
+      "cycles": 1563,
+      "busy_minutes": 59405,
+      "mean_busy_minutes": 38.00703774792066,
+      "load_share": 0.04950416666666667
+    },
+    {
+      "dorm": 2,
+      "hour": 12,
+      "cycles": 1983,
+      "busy_minutes": 38888,
+      "mean_busy_minutes": 19.61069087241553,
+      "load_share": 0.03240666666666667
+    },
+    {
+      "dorm": 2,
+      "hour": 13,
+      "cycles": 1457,
+      "busy_minutes": 28207,
+      "mean_busy_minutes": 19.35964310226493,
+      "load_share": 0.023505833333333333
+    },
+    {
+      "dorm": 2,
+      "hour": 14,
+      "cycles": 1550,
+      "busy_minutes": 58956,
+      "mean_busy_minutes": 38.03612903225807,
+      "load_share": 0.04913
+    },
+    {
+      "dorm": 2,
+      "hour": 15,
+      "cycles": 1993,
+      "busy_minutes": 39611,
+      "mean_busy_minutes": 19.875062719518315,
+      "load_share": 0.033009166666666666
+    },
+    {
+      "dorm": 2,
+      "hour": 16,
+      "cycles": 1445,
+      "busy_minutes": 29663,
+      "mean_busy_minutes": 20.528027681660898,
+      "load_share": 0.024719166666666667
+    },
+    {
+      "dorm": 2,
+      "hour": 17,
+      "cycles": 1598,
+      "busy_minutes": 60998,
+      "mean_busy_minutes": 38.171464330413016,
+      "load_share": 0.050831666666666664
+    },
+    {
+      "dorm": 2,
+      "hour": 18,
+      "cycles": 1897,
+      "busy_minutes": 36972,
+      "mean_busy_minutes": 19.48972061149183,
+      "load_share": 0.03081
+    },
+    {
+      "dorm": 2,
+      "hour": 19,
+      "cycles": 1353,
+      "busy_minutes": 27575,
+      "mean_busy_minutes": 20.380635624538062,
+      "load_share": 0.022979166666666665
+    },
+    {
+      "dorm": 2,
+      "hour": 20,
+      "cycles": 1572,
+      "busy_minutes": 60701,
+      "mean_busy_minutes": 38.61386768447837,
+      "load_share": 0.050584166666666666
+    },
+    {
+      "dorm": 2,
+      "hour": 21,
+      "cycles": 1968,
+      "busy_minutes": 38073,
+      "mean_busy_minutes": 19.346036585365855,
+      "load_share": 0.0317275
+    },
+    {
+      "dorm": 2,
+      "hour": 22,
+      "cycles": 1414,
+      "busy_minutes": 27326,
+      "mean_busy_minutes": 19.325318246110324,
+      "load_share": 0.022771666666666666
+    },
+    {
+      "dorm": 3,
+      "hour": 8,
+      "cycles": 1575,
+      "busy_minutes": 60455,
+      "mean_busy_minutes": 38.384126984126986,
+      "load_share": 0.05037916666666667
+    },
+    {
+      "dorm": 3,
+      "hour": 9,
+      "cycles": 1979,
+      "busy_minutes": 38895,
+      "mean_busy_minutes": 19.653865588681153,
+      "load_share": 0.0324125
+    },
+    {
+      "dorm": 3,
+      "hour": 10,
+      "cycles": 1431,
+      "busy_minutes": 29220,
+      "mean_busy_minutes": 20.41928721174004,
+      "load_share": 0.02435
+    },
+    {
+      "dorm": 3,
+      "hour": 11,
+      "cycles": 1565,
+      "busy_minutes": 60053,
+      "mean_busy_minutes": 38.372523961661344,
+      "load_share": 0.05004416666666667
+    },
+    {
+      "dorm": 3,
+      "hour": 12,
+      "cycles": 1957,
+      "busy_minutes": 38215,
+      "mean_busy_minutes": 19.52733776188043,
+      "load_share": 0.03184583333333333
+    },
+    {
+      "dorm": 3,
+      "hour": 13,
+      "cycles": 1381,
+      "busy_minutes": 26972,
+      "mean_busy_minutes": 19.530774800868937,
+      "load_share": 0.022476666666666666
+    },
+    {
+      "dorm": 3,
+      "hour": 14,
+      "cycles": 1613,
+      "busy_minutes": 61022,
+      "mean_busy_minutes": 37.83137011779293,
+      "load_share": 0.05085166666666667
+    },
+    {
+      "dorm": 3,
+      "hour": 15,
+      "cycles": 1972,
+      "busy_minutes": 38576,
+      "mean_busy_minutes": 19.56186612576065,
+      "load_share": 0.032146666666666664
+    },
+    {
+      "dorm": 3,
+      "hour": 16,
+      "cycles": 1412,
+      "busy_minutes": 28422,
+      "mean_busy_minutes": 20.128895184135978,
+      "load_share": 0.023685
+    },
+    {
+      "dorm": 3,
+      "hour": 17,
+      "cycles": 1593,
+      "busy_minutes": 60315,
+      "mean_busy_minutes": 37.86252354048964,
+      "load_share": 0.0502625
+    },
+    {
+      "dorm": 3,
+      "hour": 18,
+      "cycles": 1920,
+      "busy_minutes": 37375,
+      "mean_busy_minutes": 19.466145833333332,
+      "load_share": 0.031145833333333334
+    },
+    {
+      "dorm": 3,
+      "hour": 19,
+      "cycles": 1379,
+      "busy_minutes": 26970,
+      "mean_busy_minutes": 19.557650471356055,
+      "load_share": 0.022475
+    },
+    {
+      "dorm": 3,
+      "hour": 20,
+      "cycles": 1532,
+      "busy_minutes": 58456,
+      "mean_busy_minutes": 38.15665796344648,
+      "load_share": 0.04871333333333333
+    },
+    {
+      "dorm": 3,
+      "hour": 21,
+      "cycles": 1965,
+      "busy_minutes": 38547,
+      "mean_busy_minutes": 19.61679389312977,
+      "load_share": 0.0321225
+    },
+    {
+      "dorm": 3,
+      "hour": 22,
+      "cycles": 1423,
+      "busy_minutes": 27812,
+      "mean_busy_minutes": 19.54462403373155,
+      "load_share": 0.02317666666666667
+    },
+    {
+      "dorm": 4,
+      "hour": 8,
+      "cycles": 1527,
+      "busy_minutes": 58228,
+      "mean_busy_minutes": 38.13228552717747,
+      "load_share": 0.048523333333333335
+    },
+    {
+      "dorm": 4,
+      "hour": 9,
+      "cycles": 2008,
+      "busy_minutes": 39194,
+      "mean_busy_minutes": 19.518924302788843,
+      "load_share": 0.032661666666666665
+    },
+    {
+      "dorm": 4,
+      "hour": 10,
+      "cycles": 1457,
+      "busy_minutes": 29518,
+      "mean_busy_minutes": 20.259437199725465,
+      "load_share": 0.024598333333333333
+    },
+    {
+      "dorm": 4,
+      "hour": 11,
+      "cycles": 1621,
+      "busy_minutes": 62056,
+      "mean_busy_minutes": 38.28254164096237,
+      "load_share": 0.05171333333333333
+    },
+    {
+      "dorm": 4,
+      "hour": 12,
+      "cycles": 2024,
+      "busy_minutes": 39545,
+      "mean_busy_minutes": 19.53804347826087,
+      "load_share": 0.032954166666666666
+    },
+    {
+      "dorm": 4,
+      "hour": 13,
+      "cycles": 1470,
+      "busy_minutes": 29219,
+      "mean_busy_minutes": 19.87687074829932,
+      "load_share": 0.024349166666666668
+    },
+    {
+      "dorm": 4,
+      "hour": 14,
+      "cycles": 1590,
+      "busy_minutes": 61547,
+      "mean_busy_minutes": 38.70880503144654,
+      "load_share": 0.05128916666666666
+    },
+    {
+      "dorm": 4,
+      "hour": 15,
+      "cycles": 1912,
+      "busy_minutes": 37143,
+      "mean_busy_minutes": 19.426255230125523,
+      "load_share": 0.0309525
+    },
+    {
+      "dorm": 4,
+      "hour": 16,
+      "cycles": 1355,
+      "busy_minutes": 27250,
+      "mean_busy_minutes": 20.11070110701107,
+      "load_share": 0.022708333333333334
+    },
+    {
+      "dorm": 4,
+      "hour": 17,
+      "cycles": 1599,
+      "busy_minutes": 61152,
+      "mean_busy_minutes": 38.24390243902439,
+      "load_share": 0.05096
+    },
+    {
+      "dorm": 4,
+      "hour": 18,
+      "cycles": 1945,
+      "busy_minutes": 37437,
+      "mean_busy_minutes": 19.247814910025706,
+      "load_share": 0.0311975
+    },
+    {
+      "dorm": 4,
+      "hour": 19,
+      "cycles": 1395,
+      "busy_minutes": 27871,
+      "mean_busy_minutes": 19.97921146953405,
+      "load_share": 0.023225833333333334
+    },
+    {
+      "dorm": 4,
+      "hour": 20,
+      "cycles": 1596,
+      "busy_minutes": 61242,
+      "mean_busy_minutes": 38.37218045112782,
+      "load_share": 0.051035
+    },
+    {
+      "dorm": 4,
+      "hour": 21,
+      "cycles": 1906,
+      "busy_minutes": 36959,
+      "mean_busy_minutes": 19.39087093389297,
+      "load_share": 0.030799166666666666
+    },
+    {
+      "dorm": 4,
+      "hour": 22,
+      "cycles": 1355,
+      "busy_minutes": 27329,
+      "mean_busy_minutes": 20.1690036900369,
+      "load_share": 0.022774166666666668
+    },
+    {
+      "dorm": 5,
+      "hour": 8,
+      "cycles": 1544,
+      "busy_minutes": 59071,
+      "mean_busy_minutes": 38.25841968911917,
+      "load_share": 0.04922583333333334
+    },
+    {
+      "dorm": 5,
+      "hour": 9,
+      "cycles": 1968,
+      "busy_minutes": 38400,
+      "mean_busy_minutes": 19.51219512195122,
+      "load_share": 0.032
+    },
+    {
+      "dorm": 5,
+      "hour": 10,
+      "cycles": 1409,
+      "busy_minutes": 28314,
+      "mean_busy_minutes": 20.09510290986515,
+      "load_share": 0.023595
+    },
+    {
+      "dorm": 5,
+      "hour": 11,
+      "cycles": 1539,
+      "busy_minutes": 58355,
+      "mean_busy_minutes": 37.917478882391165,
+      "load_share": 0.04862916666666667
+    },
+    {
+      "dorm": 5,
+      "hour": 12,
+      "cycles": 1993,
+      "busy_minutes": 39389,
+      "mean_busy_minutes": 19.763672854992475,
+      "load_share": 0.03282416666666667
+    },
+    {
+      "dorm": 5,
+      "hour": 13,
+      "cycles": 1472,
+      "busy_minutes": 29321,
+      "mean_busy_minutes": 19.919157608695652,
+      "load_share": 0.024434166666666667
+    },
+    {
+      "dorm": 5,
+      "hour": 14,
+      "cycles": 1646,
+      "busy_minutes": 63303,
+      "mean_busy_minutes": 38.45868772782503,
+      "load_share": 0.0527525
+    },
+    {
+      "dorm": 5,
+      "hour": 15,
+      "cycles": 2011,
+      "busy_minutes": 38904,
+      "mean_busy_minutes": 19.345599204375933,
+      "load_share": 0.03242
+    },
+    {
+      "dorm": 5,
+      "hour": 16,
+      "cycles": 1425,
+      "busy_minutes": 28888,
+      "mean_busy_minutes": 20.272280701754386,
+      "load_share": 0.024073333333333332
+    },
+    {
+      "dorm": 5,
+      "hour": 17,
+      "cycles": 1575,
+      "busy_minutes": 59807,
+      "mean_busy_minutes": 37.97269841269841,
+      "load_share": 0.049839166666666664
+    },
+    {
+      "dorm": 5,
+      "hour": 18,
+      "cycles": 1902,
+      "busy_minutes": 37126,
+      "mean_busy_minutes": 19.519453207150367,
+      "load_share": 0.030938333333333335
+    },
+    {
+      "dorm": 5,
+      "hour": 19,
+      "cycles": 1396,
+      "busy_minutes": 28587,
+      "mean_busy_minutes": 20.47779369627507,
+      "load_share": 0.0238225
+    },
+    {
+      "dorm": 5,
+      "hour": 20,
+      "cycles": 1518,
+      "busy_minutes": 58628,
+      "mean_busy_minutes": 38.621870882740446,
+      "load_share": 0.048856666666666666
+    },
+    {
+      "dorm": 5,
+      "hour": 21,
+      "cycles": 1927,
+      "busy_minutes": 37330,
+      "mean_busy_minutes": 19.372080954852102,
+      "load_share": 0.031108333333333335
+    },
+    {
+      "dorm": 5,
+      "hour": 22,
+      "cycles": 1407,
+      "busy_minutes": 27642,
+      "mean_busy_minutes": 19.646055437100213,
+      "load_share": 0.023035
+    },
+    {
+      "dorm": 6,
+      "hour": 8,
+      "cycles": 1628,
+      "busy_minutes": 62495,
+      "mean_busy_minutes": 38.38759213759214,
+      "load_share": 0.05207916666666667
+    },
+    {
+      "dorm": 6,
+      "hour": 9,
+      "cycles": 1859,
+      "busy_minutes": 35606,
+      "mean_busy_minutes": 19.153308230231307,
+      "load_share": 0.029671666666666666
+    },
+    {
+      "dorm": 6,
+      "hour": 10,
+      "cycles": 1323,
+      "busy_minutes": 25994,
+      "mean_busy_minutes": 19.64777021919879,
+      "load_share": 0.021661666666666666
+    },
+    {
+      "dorm": 6,
+      "hour": 11,
+      "cycles": 1541,
+      "busy_minutes": 58422,
+      "mean_busy_minutes": 37.91174561972745,
+      "load_share": 0.048685
+    },
+    {
+      "dorm": 6,
+      "hour": 12,
+      "cycles": 1952,
+      "busy_minutes": 38210,
+      "mean_busy_minutes": 19.574795081967213,
+      "load_share": 0.031841666666666664
+    },
+    {
+      "dorm": 6,
+      "hour": 13,
+      "cycles": 1443,
+      "busy_minutes": 27798,
+      "mean_busy_minutes": 19.264033264033262,
+      "load_share": 0.023165
+    },
+    {
+      "dorm": 6,
+      "hour": 14,
+      "cycles": 1600,
+      "busy_minutes": 60849,
+      "mean_busy_minutes": 38.030625,
+      "load_share": 0.0507075
+    },
+    {
+      "dorm": 6,
+      "hour": 15,
+      "cycles": 1987,
+      "busy_minutes": 39029,
+      "mean_busy_minutes": 19.64217413185707,
+      "load_share": 0.032524166666666667
+    },
+    {
+      "dorm": 6,
+      "hour": 16,
+      "cycles": 1433,
+      "busy_minutes": 27737,
+      "mean_busy_minutes": 19.355896720167483,
+      "load_share": 0.02311416666666667
+    },
+    {
+      "dorm": 6,
+      "hour": 17,
+      "cycles": 1553,
+      "busy_minutes": 58421,
+      "mean_busy_minutes": 37.61815840309079,
+      "load_share": 0.04868416666666667
+    },
+    {
+      "dorm": 6,
+      "hour": 18,
+      "cycles": 2044,
+      "busy_minutes": 40607,
+      "mean_busy_minutes": 19.866438356164384,
+      "load_share": 0.03383916666666666
+    },
+    {
+      "dorm": 6,
+      "hour": 19,
+      "cycles": 1496,
+      "busy_minutes": 29497,
+      "mean_busy_minutes": 19.717245989304814,
+      "load_share": 0.024580833333333333
+    },
+    {
+      "dorm": 6,
+      "hour": 20,
+      "cycles": 1575,
+      "busy_minutes": 59591,
+      "mean_busy_minutes": 37.83555555555556,
+      "load_share": 0.049659166666666664
+    },
+    {
+      "dorm": 6,
+      "hour": 21,
+      "cycles": 1872,
+      "busy_minutes": 36622,
+      "mean_busy_minutes": 19.563034188034187,
+      "load_share": 0.030518333333333335
+    },
+    {
+      "dorm": 6,
+      "hour": 22,
+      "cycles": 1337,
+      "busy_minutes": 27397,
+      "mean_busy_minutes": 20.49139865370232,
+      "load_share": 0.022830833333333335
+    },
+    {
+      "dorm": 7,
+      "hour": 8,
+      "cycles": 1648,
+      "busy_minutes": 62609,
+      "mean_busy_minutes": 37.99089805825243,
+      "load_share": 0.05217416666666667
+    },
+    {
+      "dorm": 7,
+      "hour": 9,
+      "cycles": 1905,
+      "busy_minutes": 37153,
+      "mean_busy_minutes": 19.50288713910761,
+      "load_share": 0.030960833333333333
+    },
+    {
+      "dorm": 7,
+      "hour": 10,
+      "cycles": 1339,
+      "busy_minutes": 26863,
+      "mean_busy_minutes": 20.061986557132187,
+      "load_share": 0.022385833333333334
+    },
+    {
+      "dorm": 7,
+      "hour": 11,
+      "cycles": 1602,
+      "busy_minutes": 61057,
+      "mean_busy_minutes": 38.112983770287144,
+      "load_share": 0.05088083333333333
+    },
+    {
+      "dorm": 7,
+      "hour": 12,
+      "cycles": 1975,
+      "busy_minutes": 38287,
+      "mean_busy_minutes": 19.385822784810127,
+      "load_share": 0.031905833333333335
+    },
+    {
+      "dorm": 7,
+      "hour": 13,
+      "cycles": 1402,
+      "busy_minutes": 28416,
+      "mean_busy_minutes": 20.268188302425106,
+      "load_share": 0.02368
+    },
+    {
+      "dorm": 7,
+      "hour": 14,
+      "cycles": 1518,
+      "busy_minutes": 57718,
+      "mean_busy_minutes": 38.02239789196311,
+      "load_share": 0.04809833333333333
+    },
+    {
+      "dorm": 7,
+      "hour": 15,
+      "cycles": 1967,
+      "busy_minutes": 38778,
+      "mean_busy_minutes": 19.714285714285715,
+      "load_share": 0.032315
+    },
+    {
+      "dorm": 7,
+      "hour": 16,
+      "cycles": 1455,
+      "busy_minutes": 28504,
+      "mean_busy_minutes": 19.590378006872854,
+      "load_share": 0.023753333333333335
+    },
+    {
+      "dorm": 7,
+      "hour": 17,
+      "cycles": 1599,
+      "busy_minutes": 60928,
+      "mean_busy_minutes": 38.103814884302686,
+      "load_share": 0.05077333333333333
+    },
+    {
+      "dorm": 7,
+      "hour": 18,
+      "cycles": 1947,
+      "busy_minutes": 37761,
+      "mean_busy_minutes": 19.394453004622495,
+      "load_share": 0.0314675
+    },
+    {
+      "dorm": 7,
+      "hour": 19,
+      "cycles": 1420,
+      "busy_minutes": 28696,
+      "mean_busy_minutes": 20.208450704225353,
+      "load_share": 0.023913333333333335
+    },
+    {
+      "dorm": 7,
+      "hour": 20,
+      "cycles": 1549,
+      "busy_minutes": 58644,
+      "mean_busy_minutes": 37.859264041316976,
+      "load_share": 0.04887
+    },
+    {
+      "dorm": 7,
+      "hour": 21,
+      "cycles": 1918,
+      "busy_minutes": 37349,
+      "mean_busy_minutes": 19.47288842544317,
+      "load_share": 0.031124166666666668
+    },
+    {
+      "dorm": 7,
+      "hour": 22,
+      "cycles": 1405,
+      "busy_minutes": 27597,
+      "mean_busy_minutes": 19.641992882562278,
+      "load_share": 0.0229975
+    },
+    {
+      "dorm": 8,
+      "hour": 8,
+      "cycles": 1568,
+      "busy_minutes": 59635,
+      "mean_busy_minutes": 38.03252551020408,
+      "load_share": 0.049695833333333335
+    },
+    {
+      "dorm": 8,
+      "hour": 9,
+      "cycles": 1919,
+      "busy_minutes": 37431,
+      "mean_busy_minutes": 19.50547159979156,
+      "load_share": 0.0311925
+    },
+    {
+      "dorm": 8,
+      "hour": 10,
+      "cycles": 1368,
+      "busy_minutes": 27604,
+      "mean_busy_minutes": 20.178362573099417,
+      "load_share": 0.023003333333333334
+    },
+    {
+      "dorm": 8,
+      "hour": 11,
+      "cycles": 1613,
+      "busy_minutes": 62094,
+      "mean_busy_minutes": 38.49597024178549,
+      "load_share": 0.051745
+    },
+    {
+      "dorm": 8,
+      "hour": 12,
+      "cycles": 1966,
+      "busy_minutes": 38326,
+      "mean_busy_minutes": 19.49440488301119,
+      "load_share": 0.03193833333333333
+    },
+    {
+      "dorm": 8,
+      "hour": 13,
+      "cycles": 1384,
+      "busy_minutes": 27305,
+      "mean_busy_minutes": 19.729046242774565,
+      "load_share": 0.022754166666666666
+    },
+    {
+      "dorm": 8,
+      "hour": 14,
+      "cycles": 1616,
+      "busy_minutes": 61362,
+      "mean_busy_minutes": 37.97153465346535,
+      "load_share": 0.051135
+    },
+    {
+      "dorm": 8,
+      "hour": 15,
+      "cycles": 1957,
+      "busy_minutes": 38262,
+      "mean_busy_minutes": 19.551354113438936,
+      "load_share": 0.031885
+    },
+    {
+      "dorm": 8,
+      "hour": 16,
+      "cycles": 1371,
+      "busy_minutes": 25996,
+      "mean_busy_minutes": 18.961342086068562,
+      "load_share": 0.021663333333333333
+    },
+    {
+      "dorm": 8,
+      "hour": 17,
+      "cycles": 1604,
+      "busy_minutes": 61649,
+      "mean_busy_minutes": 38.43453865336658,
+      "load_share": 0.051374166666666665
+    },
+    {
+      "dorm": 8,
+      "hour": 18,
+      "cycles": 1935,
+      "busy_minutes": 37572,
+      "mean_busy_minutes": 19.41705426356589,
+      "load_share": 0.03131
+    },
+    {
+      "dorm": 8,
+      "hour": 19,
+      "cycles": 1383,
+      "busy_minutes": 27964,
+      "mean_busy_minutes": 20.21981200289226,
+      "load_share": 0.023303333333333332
+    },
+    {
+      "dorm": 8,
+      "hour": 20,
+      "cycles": 1505,
+      "busy_minutes": 57116,
+      "mean_busy_minutes": 37.950830564784056,
+      "load_share": 0.04759666666666667
+    },
+    {
+      "dorm": 8,
+      "hour": 21,
+      "cycles": 1997,
+      "busy_minutes": 39433,
+      "mean_busy_minutes": 19.74611917876815,
+      "load_share": 0.03286083333333333
+    },
+    {
+      "dorm": 8,
+      "hour": 22,
+      "cycles": 1463,
+      "busy_minutes": 28956,
+      "mean_busy_minutes": 19.792207792207794,
+      "load_share": 0.02413
+    },
+    {
+      "dorm": 9,
+      "hour": 8,
+      "cycles": 1543,
+      "busy_minutes": 59453,
+      "mean_busy_minutes": 38.530784186649385,
+      "load_share": 0.04954416666666667
+    },
+    {
+      "dorm": 9,
+      "hour": 9,
+      "cycles": 2029,
+      "busy_minutes": 39581,
+      "mean_busy_minutes": 19.50763923114835,
+      "load_share": 0.03298416666666667
+    },
+    {
+      "dorm": 9,
+      "hour": 10,
+      "cycles": 1490,
+      "busy_minutes": 30276,
+      "mean_busy_minutes": 20.319463087248323,
+      "load_share": 0.02523
+    },
+    {
+      "dorm": 9,
+      "hour": 11,
+      "cycles": 1546,
+      "busy_minutes": 58229,
+      "mean_busy_minutes": 37.66429495472186,
+      "load_share": 0.04852416666666667
+    },
+    {
+      "dorm": 9,
+      "hour": 12,
+      "cycles": 1906,
+      "busy_minutes": 37786,
+      "mean_busy_minutes": 19.82476390346275,
+      "load_share": 0.03148833333333333
+    },
+    {
+      "dorm": 9,
+      "hour": 13,
+      "cycles": 1414,
+      "busy_minutes": 27615,
+      "mean_busy_minutes": 19.52970297029703,
+      "load_share": 0.0230125
+    },
+    {
+      "dorm": 9,
+      "hour": 14,
+      "cycles": 1621,
+      "busy_minutes": 61454,
+      "mean_busy_minutes": 37.911165946946326,
+      "load_share": 0.05121166666666667
+    },
+    {
+      "dorm": 9,
+      "hour": 15,
+      "cycles": 1912,
+      "busy_minutes": 37527,
+      "mean_busy_minutes": 19.627092050209207,
+      "load_share": 0.0312725
+    },
+    {
+      "dorm": 9,
+      "hour": 16,
+      "cycles": 1371,
+      "busy_minutes": 27679,
+      "mean_busy_minutes": 20.188913202042304,
+      "load_share": 0.023065833333333334
+    },
+    {
+      "dorm": 9,
+      "hour": 17,
+      "cycles": 1569,
+      "busy_minutes": 59580,
+      "mean_busy_minutes": 37.97323135755258,
+      "load_share": 0.04965
+    },
+    {
+      "dorm": 9,
+      "hour": 18,
+      "cycles": 1932,
+      "busy_minutes": 37619,
+      "mean_busy_minutes": 19.47153209109731,
+      "load_share": 0.031349166666666664
+    },
+    {
+      "dorm": 9,
+      "hour": 19,
+      "cycles": 1388,
+      "busy_minutes": 27991,
+      "mean_busy_minutes": 20.1664265129683,
+      "load_share": 0.023325833333333334
+    },
+    {
+      "dorm": 9,
+      "hour": 20,
+      "cycles": 1644,
+      "busy_minutes": 62859,
+      "mean_busy_minutes": 38.23540145985402,
+      "load_share": 0.0523825
+    },
+    {
+      "dorm": 9,
+      "hour": 21,
+      "cycles": 1948,
+      "busy_minutes": 37823,
+      "mean_busy_minutes": 19.416324435318277,
+      "load_share": 0.03151916666666667
+    },
+    {
+      "dorm": 9,
+      "hour": 22,
+      "cycles": 1400,
+      "busy_minutes": 28333,
+      "mean_busy_minutes": 20.23785714285714,
+      "load_share": 0.023610833333333334
+    },
+    {
+      "dorm": 10,
+      "hour": 8,
+      "cycles": 1538,
+      "busy_minutes": 58533,
+      "mean_busy_minutes": 38.057867360208064,
+      "load_share": 0.0487775
+    },
+    {
+      "dorm": 10,
+      "hour": 9,
+      "cycles": 1915,
+      "busy_minutes": 37882,
+      "mean_busy_minutes": 19.781723237597912,
+      "load_share": 0.03156833333333333
+    },
+    {
+      "dorm": 10,
+      "hour": 10,
+      "cycles": 1408,
+      "busy_minutes": 28550,
+      "mean_busy_minutes": 20.276988636363637,
+      "load_share": 0.023791666666666666
+    },
+    {
+      "dorm": 10,
+      "hour": 11,
+      "cycles": 1613,
+      "busy_minutes": 61532,
+      "mean_busy_minutes": 38.147551146931185,
+      "load_share": 0.051276666666666665
+    },
+    {
+      "dorm": 10,
+      "hour": 12,
+      "cycles": 1927,
+      "busy_minutes": 37364,
+      "mean_busy_minutes": 19.3897249610794,
+      "load_share": 0.031136666666666667
+    },
+    {
+      "dorm": 10,
+      "hour": 13,
+      "cycles": 1370,
+      "busy_minutes": 27244,
+      "mean_busy_minutes": 19.886131386861315,
+      "load_share": 0.022703333333333332
+    },
+    {
+      "dorm": 10,
+      "hour": 14,
+      "cycles": 1558,
+      "busy_minutes": 60166,
+      "mean_busy_minutes": 38.617458279845955,
+      "load_share": 0.05013833333333333
+    },
+    {
+      "dorm": 10,
+      "hour": 15,
+      "cycles": 2035,
+      "busy_minutes": 39956,
+      "mean_busy_minutes": 19.634398034398036,
+      "load_share": 0.03329666666666667
+    },
+    {
+      "dorm": 10,
+      "hour": 16,
+      "cycles": 1475,
+      "busy_minutes": 29343,
+      "mean_busy_minutes": 19.893559322033898,
+      "load_share": 0.0244525
+    },
+    {
+      "dorm": 10,
+      "hour": 17,
+      "cycles": 1648,
+      "busy_minutes": 64067,
+      "mean_busy_minutes": 38.87560679611651,
+      "load_share": 0.05338916666666667
+    },
+    {
+      "dorm": 10,
+      "hour": 18,
+      "cycles": 1934,
+      "busy_minutes": 36896,
+      "mean_busy_minutes": 19.077559462254396,
+      "load_share": 0.030746666666666665
+    },
+    {
+      "dorm": 10,
+      "hour": 19,
+      "cycles": 1354,
+      "busy_minutes": 27387,
+      "mean_busy_minutes": 20.226735598227474,
+      "load_share": 0.0228225
+    },
+    {
+      "dorm": 10,
+      "hour": 20,
+      "cycles": 1616,
+      "busy_minutes": 61973,
+      "mean_busy_minutes": 38.34962871287129,
+      "load_share": 0.051644166666666665
+    },
+    {
+      "dorm": 10,
+      "hour": 21,
+      "cycles": 1909,
+      "busy_minutes": 37041,
+      "mean_busy_minutes": 19.403352540597172,
+      "load_share": 0.0308675
+    },
+    {
+      "dorm": 10,
+      "hour": 22,
+      "cycles": 1374,
+      "busy_minutes": 27436,
+      "mean_busy_minutes": 19.96797671033479,
+      "load_share": 0.022863333333333333
+    },
+    {
+      "dorm": 11,
+      "hour": 8,
+      "cycles": 1596,
+      "busy_minutes": 61304,
+      "mean_busy_minutes": 38.41102756892231,
+      "load_share": 0.05108666666666667
+    },
+    {
+      "dorm": 11,
+      "hour": 9,
+      "cycles": 1944,
+      "busy_minutes": 37819,
+      "mean_busy_minutes": 19.454218106995885,
+      "load_share": 0.03151583333333333
+    },
+    {
+      "dorm": 11,
+      "hour": 10,
+      "cycles": 1392,
+      "busy_minutes": 28712,
+      "mean_busy_minutes": 20.626436781609197,
+      "load_share": 0.023926666666666666
+    },
+    {
+      "dorm": 11,
+      "hour": 11,
+      "cycles": 1579,
+      "busy_minutes": 60111,
+      "mean_busy_minutes": 38.06903103229892,
+      "load_share": 0.0500925
+    },
+    {
+      "dorm": 11,
+      "hour": 12,
+      "cycles": 1881,
+      "busy_minutes": 36572,
+      "mean_busy_minutes": 19.442849548112704,
+      "load_share": 0.030476666666666666
+    },
+    {
+      "dorm": 11,
+      "hour": 13,
+      "cycles": 1350,
+      "busy_minutes": 26897,
+      "mean_busy_minutes": 19.923703703703705,
+      "load_share": 0.022414166666666666
+    },
+    {
+      "dorm": 11,
+      "hour": 14,
+      "cycles": 1572,
+      "busy_minutes": 59669,
+      "mean_busy_minutes": 37.95737913486005,
+      "load_share": 0.049724166666666667
+    },
+    {
+      "dorm": 11,
+      "hour": 15,
+      "cycles": 1980,
+      "busy_minutes": 38923,
+      "mean_busy_minutes": 19.658080808080808,
+      "load_share": 0.03243583333333333
+    },
+    {
+      "dorm": 11,
+      "hour": 16,
+      "cycles": 1429,
+      "busy_minutes": 29438,
+      "mean_busy_minutes": 20.60041987403779,
+      "load_share": 0.024531666666666667
+    },
+    {
+      "dorm": 11,
+      "hour": 17,
+      "cycles": 1581,
+      "busy_minutes": 60514,
+      "mean_busy_minutes": 38.275774826059454,
+      "load_share": 0.05042833333333333
+    },
+    {
+      "dorm": 11,
+      "hour": 18,
+      "cycles": 1949,
+      "busy_minutes": 37903,
+      "mean_busy_minutes": 19.447408927655207,
+      "load_share": 0.031585833333333334
+    },
+    {
+      "dorm": 11,
+      "hour": 19,
+      "cycles": 1406,
+      "busy_minutes": 28033,
+      "mean_busy_minutes": 19.938122332859177,
+      "load_share": 0.023360833333333334
+    },
+    {
+      "dorm": 11,
+      "hour": 20,
+      "cycles": 1555,
+      "busy_minutes": 58879,
+      "mean_busy_minutes": 37.86430868167203,
+      "load_share": 0.049065833333333336
+    },
+    {
+      "dorm": 11,
+      "hour": 21,
+      "cycles": 1977,
+      "busy_minutes": 38897,
+      "mean_busy_minutes": 19.674759736975215,
+      "load_share": 0.03241416666666667
+    },
+    {
+      "dorm": 11,
+      "hour": 22,
+      "cycles": 1476,
+      "busy_minutes": 28984,
+      "mean_busy_minutes": 19.636856368563684,
+      "load_share": 0.024153333333333332
+    },
+    {
+      "dorm": 12,
+      "hour": 8,
+      "cycles": 1566,
+      "busy_minutes": 60119,
+      "mean_busy_minutes": 38.39016602809706,
+      "load_share": 0.05009916666666667
+    },
+    {
+      "dorm": 12,
+      "hour": 9,
+      "cycles": 1950,
+      "busy_minutes": 37978,
+      "mean_busy_minutes": 19.475897435897437,
+      "load_share": 0.031648333333333334
+    },
+    {
+      "dorm": 12,
+      "hour": 10,
+      "cycles": 1399,
+      "busy_minutes": 26768,
+      "mean_busy_minutes": 19.133666904932095,
+      "load_share": 0.022306666666666666
+    },
+    {
+      "dorm": 12,
+      "hour": 11,
+      "cycles": 1585,
+      "busy_minutes": 61110,
+      "mean_busy_minutes": 38.55520504731861,
+      "load_share": 0.050925
+    },
+    {
+      "dorm": 12,
+      "hour": 12,
+      "cycles": 1959,
+      "busy_minutes": 38030,
+      "mean_busy_minutes": 19.41296579887698,
+      "load_share": 0.03169166666666667
+    },
+    {
+      "dorm": 12,
+      "hour": 13,
+      "cycles": 1388,
+      "busy_minutes": 26695,
+      "mean_busy_minutes": 19.23270893371758,
+      "load_share": 0.022245833333333333
+    },
+    {
+      "dorm": 12,
+      "hour": 14,
+      "cycles": 1508,
+      "busy_minutes": 57655,
+      "mean_busy_minutes": 38.23275862068966,
+      "load_share": 0.048045833333333336
+    },
+    {
+      "dorm": 12,
+      "hour": 15,
+      "cycles": 1960,
+      "busy_minutes": 38588,
+      "mean_busy_minutes": 19.687755102040818,
+      "load_share": 0.03215666666666667
+    },
+    {
+      "dorm": 12,
+      "hour": 16,
+      "cycles": 1424,
+      "busy_minutes": 28257,
+      "mean_busy_minutes": 19.843398876404493,
+      "load_share": 0.0235475
+    },
+    {
+      "dorm": 12,
+      "hour": 17,
+      "cycles": 1652,
+      "busy_minutes": 62557,
+      "mean_busy_minutes": 37.86743341404358,
+      "load_share": 0.052130833333333335
+    },
+    {
+      "dorm": 12,
+      "hour": 18,
+      "cycles": 1981,
+      "busy_minutes": 38565,
+      "mean_busy_minutes": 19.467440686521957,
+      "load_share": 0.0321375
+    },
+    {
+      "dorm": 12,
+      "hour": 19,
+      "cycles": 1438,
+      "busy_minutes": 27978,
+      "mean_busy_minutes": 19.456189151599443,
+      "load_share": 0.023315
+    },
+    {
+      "dorm": 12,
+      "hour": 20,
+      "cycles": 1589,
+      "busy_minutes": 60741,
+      "mean_busy_minutes": 38.22592825676526,
+      "load_share": 0.0506175
+    },
+    {
+      "dorm": 12,
+      "hour": 21,
+      "cycles": 1934,
+      "busy_minutes": 37778,
+      "mean_busy_minutes": 19.533609100310237,
+      "load_share": 0.031481666666666665
+    },
+    {
+      "dorm": 12,
+      "hour": 22,
+      "cycles": 1413,
+      "busy_minutes": 28156,
+      "mean_busy_minutes": 19.926397735314932,
+      "load_share": 0.023463333333333333
+    },
+    {
+      "dorm": 13,
+      "hour": 8,
+      "cycles": 1546,
+      "busy_minutes": 58821,
+      "mean_busy_minutes": 38.04721862871928,
+      "load_share": 0.0490175
+    },
+    {
+      "dorm": 13,
+      "hour": 9,
+      "cycles": 1935,
+      "busy_minutes": 38291,
+      "mean_busy_minutes": 19.788630490956074,
+      "load_share": 0.03190916666666667
+    },
+    {
+      "dorm": 13,
+      "hour": 10,
+      "cycles": 1399,
+      "busy_minutes": 28058,
+      "mean_busy_minutes": 20.055754110078627,
+      "load_share": 0.023381666666666665
+    },
+    {
+      "dorm": 13,
+      "hour": 11,
+      "cycles": 1583,
+      "busy_minutes": 60511,
+      "mean_busy_minutes": 38.22552116234997,
+      "load_share": 0.050425833333333336
+    },
+    {
+      "dorm": 13,
+      "hour": 12,
+      "cycles": 1992,
+      "busy_minutes": 38943,
+      "mean_busy_minutes": 19.549698795180724,
+      "load_share": 0.0324525
+    },
+    {
+      "dorm": 13,
+      "hour": 13,
+      "cycles": 1431,
+      "busy_minutes": 28701,
+      "mean_busy_minutes": 20.056603773584907,
+      "load_share": 0.0239175
+    },
+    {
+      "dorm": 13,
+      "hour": 14,
+      "cycles": 1607,
+      "busy_minutes": 61236,
+      "mean_busy_minutes": 38.10578718108276,
+      "load_share": 0.05103
+    },
+    {
+      "dorm": 13,
+      "hour": 15,
+      "cycles": 1996,
+      "busy_minutes": 38798,
+      "mean_busy_minutes": 19.437875751503007,
+      "load_share": 0.03233166666666667
+    },
+    {
+      "dorm": 13,
+      "hour": 16,
+      "cycles": 1461,
+      "busy_minutes": 28836,
+      "mean_busy_minutes": 19.737166324435318,
+      "load_share": 0.02403
+    },
+    {
+      "dorm": 13,
+      "hour": 17,
+      "cycles": 1540,
+      "busy_minutes": 58513,
+      "mean_busy_minutes": 37.99545454545454,
+      "load_share": 0.04876083333333334
+    },
+    {
+      "dorm": 13,
+      "hour": 18,
+      "cycles": 1870,
+      "busy_minutes": 36607,
+      "mean_busy_minutes": 19.575935828877004,
+      "load_share": 0.030505833333333333
+    },
+    {
+      "dorm": 13,
+      "hour": 19,
+      "cycles": 1357,
+      "busy_minutes": 26575,
+      "mean_busy_minutes": 19.583640383198233,
+      "load_share": 0.022145833333333333
+    },
+    {
+      "dorm": 13,
+      "hour": 20,
+      "cycles": 1587,
+      "busy_minutes": 60364,
+      "mean_busy_minutes": 38.03654694391935,
+      "load_share": 0.05030333333333333
+    },
+    {
+      "dorm": 13,
+      "hour": 21,
+      "cycles": 1966,
+      "busy_minutes": 38774,
+      "mean_busy_minutes": 19.722278738555442,
+      "load_share": 0.03231166666666667
+    },
+    {
+      "dorm": 13,
+      "hour": 22,
+      "cycles": 1432,
+      "busy_minutes": 28807,
+      "mean_busy_minutes": 20.116620111731844,
+      "load_share": 0.024005833333333334
+    },
+    {
+      "dorm": 14,
+      "hour": 8,
+      "cycles": 1560,
+      "busy_minutes": 60291,
+      "mean_busy_minutes": 38.64807692307692,
+      "load_share": 0.0502425
+    },
+    {
+      "dorm": 14,
+      "hour": 9,
+      "cycles": 1923,
+      "busy_minutes": 37529,
+      "mean_busy_minutes": 19.515860634425376,
+      "load_share": 0.031274166666666665
+    },
+    {
+      "dorm": 14,
+      "hour": 10,
+      "cycles": 1388,
+      "busy_minutes": 26305,
+      "mean_busy_minutes": 18.951729106628243,
+      "load_share": 0.021920833333333334
+    },
+    {
+      "dorm": 14,
+      "hour": 11,
+      "cycles": 1640,
+      "busy_minutes": 62412,
+      "mean_busy_minutes": 38.05609756097561,
+      "load_share": 0.05201
+    },
+    {
+      "dorm": 14,
+      "hour": 12,
+      "cycles": 2001,
+      "busy_minutes": 39143,
+      "mean_busy_minutes": 19.561719140429783,
+      "load_share": 0.032619166666666664
+    },
+    {
+      "dorm": 14,
+      "hour": 13,
+      "cycles": 1435,
+      "busy_minutes": 28805,
+      "mean_busy_minutes": 20.073170731707318,
+      "load_share": 0.024004166666666667
+    },
+    {
+      "dorm": 14,
+      "hour": 14,
+      "cycles": 1518,
+      "busy_minutes": 57251,
+      "mean_busy_minutes": 37.714756258234516,
+      "load_share": 0.047709166666666664
+    },
+    {
+      "dorm": 14,
+      "hour": 15,
+      "cycles": 1960,
+      "busy_minutes": 38628,
+      "mean_busy_minutes": 19.708163265306123,
+      "load_share": 0.03219
+    },
+    {
+      "dorm": 14,
+      "hour": 16,
+      "cycles": 1440,
+      "busy_minutes": 29231,
+      "mean_busy_minutes": 20.299305555555556,
+      "load_share": 0.024359166666666668
+    },
+    {
+      "dorm": 14,
+      "hour": 17,
+      "cycles": 1610,
+      "busy_minutes": 61294,
+      "mean_busy_minutes": 38.07080745341615,
+      "load_share": 0.05107833333333334
+    },
+    {
+      "dorm": 14,
+      "hour": 18,
+      "cycles": 1911,
+      "busy_minutes": 37036,
+      "mean_busy_minutes": 19.38042909471481,
+      "load_share": 0.030863333333333333
+    },
+    {
+      "dorm": 14,
+      "hour": 19,
+      "cycles": 1367,
+      "busy_minutes": 27375,
+      "mean_busy_minutes": 20.025603511338698,
+      "load_share": 0.0228125
+    },
+    {
+      "dorm": 14,
+      "hour": 20,
+      "cycles": 1565,
+      "busy_minutes": 59228,
+      "mean_busy_minutes": 37.845367412140575,
+      "load_share": 0.04935666666666667
+    },
+    {
+      "dorm": 14,
+      "hour": 21,
+      "cycles": 1917,
+      "busy_minutes": 37763,
+      "mean_busy_minutes": 19.699008868022954,
+      "load_share": 0.031469166666666666
+    },
+    {
+      "dorm": 14,
+      "hour": 22,
+      "cycles": 1381,
+      "busy_minutes": 27494,
+      "mean_busy_minutes": 19.908761766835628,
+      "load_share": 0.022911666666666667
+    },
+    {
+      "dorm": 15,
+      "hour": 8,
+      "cycles": 1577,
+      "busy_minutes": 60690,
+      "mean_busy_minutes": 38.48446417247939,
+      "load_share": 0.050575
+    },
+    {
+      "dorm": 15,
+      "hour": 9,
+      "cycles": 1931,
+      "busy_minutes": 37488,
+      "mean_busy_minutes": 19.413775245986535,
+      "load_share": 0.03124
+    },
+    {
+      "dorm": 15,
+      "hour": 10,
+      "cycles": 1403,
+      "busy_minutes": 27817,
+      "mean_busy_minutes": 19.82679971489665,
+      "load_share": 0.023180833333333335
+    },
+    {
+      "dorm": 15,
+      "hour": 11,
+      "cycles": 1585,
+      "busy_minutes": 60637,
+      "mean_busy_minutes": 38.25678233438486,
+      "load_share": 0.05053083333333333
+    },
+    {
+      "dorm": 15,
+      "hour": 12,
+      "cycles": 2013,
+      "busy_minutes": 38951,
+      "mean_busy_minutes": 19.349726775956285,
+      "load_share": 0.032459166666666664
+    },
+    {
+      "dorm": 15,
+      "hour": 13,
+      "cycles": 1453,
+      "busy_minutes": 28587,
+      "mean_busy_minutes": 19.674466620784585,
+      "load_share": 0.0238225
+    },
+    {
+      "dorm": 15,
+      "hour": 14,
+      "cycles": 1527,
+      "busy_minutes": 58272,
+      "mean_busy_minutes": 38.16110019646366,
+      "load_share": 0.04856
+    },
+    {
+      "dorm": 15,
+      "hour": 15,
+      "cycles": 1945,
+      "busy_minutes": 38264,
+      "mean_busy_minutes": 19.673007712082264,
+      "load_share": 0.03188666666666667
+    },
+    {
+      "dorm": 15,
+      "hour": 16,
+      "cycles": 1380,
+      "busy_minutes": 27319,
+      "mean_busy_minutes": 19.796376811594204,
+      "load_share": 0.022765833333333332
+    },
+    {
+      "dorm": 15,
+      "hour": 17,
+      "cycles": 1577,
+      "busy_minutes": 59972,
+      "mean_busy_minutes": 38.029169308814204,
+      "load_share": 0.04997666666666667
+    },
+    {
+      "dorm": 15,
+      "hour": 18,
+      "cycles": 1939,
+      "busy_minutes": 37927,
+      "mean_busy_minutes": 19.560082516761216,
+      "load_share": 0.03160583333333333
+    },
+    {
+      "dorm": 15,
+      "hour": 19,
+      "cycles": 1399,
+      "busy_minutes": 28411,
+      "mean_busy_minutes": 20.30807719799857,
+      "load_share": 0.023675833333333333
+    },
+    {
+      "dorm": 15,
+      "hour": 20,
+      "cycles": 1587,
+      "busy_minutes": 61557,
+      "mean_busy_minutes": 38.7882797731569,
+      "load_share": 0.0512975
+    },
+    {
+      "dorm": 15,
+      "hour": 21,
+      "cycles": 2037,
+      "busy_minutes": 39311,
+      "mean_busy_minutes": 19.298478154148256,
+      "load_share": 0.032759166666666666
+    },
+    {
+      "dorm": 15,
+      "hour": 22,
+      "cycles": 1450,
+      "busy_minutes": 28747,
+      "mean_busy_minutes": 19.82551724137931,
+      "load_share": 0.023955833333333332
+    },
+    {
+      "dorm": 16,
+      "hour": 8,
+      "cycles": 1575,
+      "busy_minutes": 60867,
+      "mean_busy_minutes": 38.645714285714284,
+      "load_share": 0.0507225
+    },
+    {
+      "dorm": 16,
+      "hour": 9,
+      "cycles": 2004,
+      "busy_minutes": 38942,
+      "mean_busy_minutes": 19.432135728542914,
+      "load_share": 0.03245166666666666
+    },
+    {
+      "dorm": 16,
+      "hour": 10,
+      "cycles": 1445,
+      "busy_minutes": 27796,
+      "mean_busy_minutes": 19.23598615916955,
+      "load_share": 0.023163333333333334
+    },
+    {
+      "dorm": 16,
+      "hour": 11,
+      "cycles": 1623,
+      "busy_minutes": 61456,
+      "mean_busy_minutes": 37.86568083795441,
+      "load_share": 0.05121333333333333
+    },
+    {
+      "dorm": 16,
+      "hour": 12,
+      "cycles": 1909,
+      "busy_minutes": 37191,
+      "mean_busy_minutes": 19.481927710843372,
+      "load_share": 0.0309925
+    },
+    {
+      "dorm": 16,
+      "hour": 13,
+      "cycles": 1382,
+      "busy_minutes": 28473,
+      "mean_busy_minutes": 20.6027496382055,
+      "load_share": 0.0237275
+    },
+    {
+      "dorm": 16,
+      "hour": 14,
+      "cycles": 1569,
+      "busy_minutes": 60366,
+      "mean_busy_minutes": 38.474187380497135,
+      "load_share": 0.050305
+    },
+    {
+      "dorm": 16,
+      "hour": 15,
+      "cycles": 1964,
+      "busy_minutes": 38375,
+      "mean_busy_minutes": 19.539205702647656,
+      "load_share": 0.03197916666666667
+    },
+    {
+      "dorm": 16,
+      "hour": 16,
+      "cycles": 1429,
+      "busy_minutes": 28164,
+      "mean_busy_minutes": 19.70888733379986,
+      "load_share": 0.02347
+    },
+    {
+      "dorm": 16,
+      "hour": 17,
+      "cycles": 1552,
+      "busy_minutes": 58663,
+      "mean_busy_minutes": 37.79832474226804,
+      "load_share": 0.04888583333333334
+    },
+    {
+      "dorm": 16,
+      "hour": 18,
+      "cycles": 1907,
+      "busy_minutes": 37389,
+      "mean_busy_minutes": 19.606187729417933,
+      "load_share": 0.0311575
+    },
+    {
+      "dorm": 16,
+      "hour": 19,
+      "cycles": 1402,
+      "busy_minutes": 28788,
+      "mean_busy_minutes": 20.533523537803138,
+      "load_share": 0.02399
+    },
+    {
+      "dorm": 16,
+      "hour": 20,
+      "cycles": 1584,
+      "busy_minutes": 59583,
+      "mean_busy_minutes": 37.615530303030305,
+      "load_share": 0.0496525
+    },
+    {
+      "dorm": 16,
+      "hour": 21,
+      "cycles": 1914,
+      "busy_minutes": 37873,
+      "mean_busy_minutes": 19.78735632183908,
+      "load_share": 0.03156083333333334
+    },
+    {
+      "dorm": 16,
+      "hour": 22,
+      "cycles": 1402,
+      "busy_minutes": 26524,
+      "mean_busy_minutes": 18.918687589158345,
+      "load_share": 0.022103333333333332
+    },
+    {
+      "dorm": 17,
+      "hour": 8,
+      "cycles": 1554,
+      "busy_minutes": 59011,
+      "mean_busy_minutes": 37.973616473616474,
+      "load_share": 0.049175833333333335
+    },
+    {
+      "dorm": 17,
+      "hour": 9,
+      "cycles": 1906,
+      "busy_minutes": 37268,
+      "mean_busy_minutes": 19.55299055613851,
+      "load_share": 0.031056666666666666
+    },
+    {
+      "dorm": 17,
+      "hour": 10,
+      "cycles": 1349,
+      "busy_minutes": 26891,
+      "mean_busy_minutes": 19.934025203854706,
+      "load_share": 0.022409166666666668
+    },
+    {
+      "dorm": 17,
+      "hour": 11,
+      "cycles": 1564,
+      "busy_minutes": 60300,
+      "mean_busy_minutes": 38.55498721227622,
+      "load_share": 0.05025
+    },
+    {
+      "dorm": 17,
+      "hour": 12,
+      "cycles": 1960,
+      "busy_minutes": 38549,
+      "mean_busy_minutes": 19.667857142857144,
+      "load_share": 0.03212416666666667
+    },
+    {
+      "dorm": 17,
+      "hour": 13,
+      "cycles": 1430,
+      "busy_minutes": 28836,
+      "mean_busy_minutes": 20.165034965034966,
+      "load_share": 0.02403
+    },
+    {
+      "dorm": 17,
+      "hour": 14,
+      "cycles": 1602,
+      "busy_minutes": 61012,
+      "mean_busy_minutes": 38.08489388264669,
+      "load_share": 0.05084333333333333
+    },
+    {
+      "dorm": 17,
+      "hour": 15,
+      "cycles": 1976,
+      "busy_minutes": 38858,
+      "mean_busy_minutes": 19.66497975708502,
+      "load_share": 0.03238166666666667
+    },
+    {
+      "dorm": 17,
+      "hour": 16,
+      "cycles": 1421,
+      "busy_minutes": 28465,
+      "mean_busy_minutes": 20.031667839549613,
+      "load_share": 0.023720833333333333
+    },
+    {
+      "dorm": 17,
+      "hour": 17,
+      "cycles": 1603,
+      "busy_minutes": 60351,
+      "mean_busy_minutes": 37.6487835308796,
+      "load_share": 0.0502925
+    },
+    {
+      "dorm": 17,
+      "hour": 18,
+      "cycles": 1935,
+      "busy_minutes": 37988,
+      "mean_busy_minutes": 19.63204134366925,
+      "load_share": 0.031656666666666666
+    },
+    {
+      "dorm": 17,
+      "hour": 19,
+      "cycles": 1402,
+      "busy_minutes": 27901,
+      "mean_busy_minutes": 19.90085592011412,
+      "load_share": 0.02325083333333333
+    },
+    {
+      "dorm": 17,
+      "hour": 20,
+      "cycles": 1532,
+      "busy_minutes": 58486,
+      "mean_busy_minutes": 38.17624020887728,
+      "load_share": 0.048738333333333335
+    },
+    {
+      "dorm": 17,
+      "hour": 21,
+      "cycles": 2003,
+      "busy_minutes": 39637,
+      "mean_busy_minutes": 19.788816774837745,
+      "load_share": 0.033030833333333336
+    },
+    {
+      "dorm": 17,
+      "hour": 22,
+      "cycles": 1422,
+      "busy_minutes": 28797,
+      "mean_busy_minutes": 20.251054852320674,
+      "load_share": 0.0239975
+    },
+    {
+      "dorm": 18,
+      "hour": 8,
+      "cycles": 1525,
+      "busy_minutes": 58068,
+      "mean_busy_minutes": 38.07737704918033,
+      "load_share": 0.04839
+    },
+    {
+      "dorm": 18,
+      "hour": 9,
+      "cycles": 1900,
+      "busy_minutes": 37199,
+      "mean_busy_minutes": 19.57842105263158,
+      "load_share": 0.030999166666666668
+    },
+    {
+      "dorm": 18,
+      "hour": 10,
+      "cycles": 1390,
+      "busy_minutes": 27003,
+      "mean_busy_minutes": 19.42661870503597,
+      "load_share": 0.0225025
+    },
+    {
+      "dorm": 18,
+      "hour": 11,
+      "cycles": 1559,
+      "busy_minutes": 59309,
+      "mean_busy_minutes": 38.04297626683772,
+      "load_share": 0.049424166666666665
+    },
+    {
+      "dorm": 18,
+      "hour": 12,
+      "cycles": 1910,
+      "busy_minutes": 37712,
+      "mean_busy_minutes": 19.744502617801047,
+      "load_share": 0.031426666666666665
+    },
+    {
+      "dorm": 18,
+      "hour": 13,
+      "cycles": 1398,
+      "busy_minutes": 27499,
+      "mean_busy_minutes": 19.670243204577968,
+      "load_share": 0.022915833333333333
+    },
+    {
+      "dorm": 18,
+      "hour": 14,
+      "cycles": 1585,
+      "busy_minutes": 60654,
+      "mean_busy_minutes": 38.26750788643533,
+      "load_share": 0.050545
+    },
+    {
+      "dorm": 18,
+      "hour": 15,
+      "cycles": 2021,
+      "busy_minutes": 39509,
+      "mean_busy_minutes": 19.549233052944086,
+      "load_share": 0.032924166666666664
+    },
+    {
+      "dorm": 18,
+      "hour": 16,
+      "cycles": 1454,
+      "busy_minutes": 29312,
+      "mean_busy_minutes": 20.1595598349381,
+      "load_share": 0.024426666666666666
+    },
+    {
+      "dorm": 18,
+      "hour": 17,
+      "cycles": 1603,
+      "busy_minutes": 60367,
+      "mean_busy_minutes": 37.65876481597006,
+      "load_share": 0.050305833333333334
+    },
+    {
+      "dorm": 18,
+      "hour": 18,
+      "cycles": 1982,
+      "busy_minutes": 38983,
+      "mean_busy_minutes": 19.668516649848637,
+      "load_share": 0.03248583333333333
+    },
+    {
+      "dorm": 18,
+      "hour": 19,
+      "cycles": 1442,
+      "busy_minutes": 28870,
+      "mean_busy_minutes": 20.020804438280166,
+      "load_share": 0.024058333333333334
+    },
+    {
+      "dorm": 18,
+      "hour": 20,
+      "cycles": 1561,
+      "busy_minutes": 59861,
+      "mean_busy_minutes": 38.34785393978219,
+      "load_share": 0.04988416666666667
+    },
+    {
+      "dorm": 18,
+      "hour": 21,
+      "cycles": 1974,
+      "busy_minutes": 38536,
+      "mean_busy_minutes": 19.521783181357648,
+      "load_share": 0.032113333333333334
+    },
+    {
+      "dorm": 18,
+      "hour": 22,
+      "cycles": 1423,
+      "busy_minutes": 27578,
+      "mean_busy_minutes": 19.380182712579057,
+      "load_share": 0.022981666666666668
+    },
+    {
+      "dorm": 19,
+      "hour": 8,
+      "cycles": 1581,
+      "busy_minutes": 60323,
+      "mean_busy_minutes": 38.15496521189121,
+      "load_share": 0.05026916666666666
+    },
+    {
+      "dorm": 19,
+      "hour": 9,
+      "cycles": 1960,
+      "busy_minutes": 38823,
+      "mean_busy_minutes": 19.80765306122449,
+      "load_share": 0.0323525
+    },
+    {
+      "dorm": 19,
+      "hour": 10,
+      "cycles": 1424,
+      "busy_minutes": 26999,
+      "mean_busy_minutes": 18.95997191011236,
+      "load_share": 0.022499166666666667
+    },
+    {
+      "dorm": 19,
+      "hour": 11,
+      "cycles": 1681,
+      "busy_minutes": 63761,
+      "mean_busy_minutes": 37.930398572278406,
+      "load_share": 0.05313416666666667
+    },
+    {
+      "dorm": 19,
+      "hour": 12,
+      "cycles": 1935,
+      "busy_minutes": 37609,
+      "mean_busy_minutes": 19.436175710594316,
+      "load_share": 0.03134083333333333
+    },
+    {
+      "dorm": 19,
+      "hour": 13,
+      "cycles": 1389,
+      "busy_minutes": 27090,
+      "mean_busy_minutes": 19.503239740820735,
+      "load_share": 0.022575
+    },
+    {
+      "dorm": 19,
+      "hour": 14,
+      "cycles": 1580,
+      "busy_minutes": 59451,
+      "mean_busy_minutes": 37.62721518987342,
+      "load_share": 0.0495425
+    },
+    {
+      "dorm": 19,
+      "hour": 15,
+      "cycles": 1932,
+      "busy_minutes": 37925,
+      "mean_busy_minutes": 19.62991718426501,
+      "load_share": 0.03160416666666667
+    },
+    {
+      "dorm": 19,
+      "hour": 16,
+      "cycles": 1414,
+      "busy_minutes": 27789,
+      "mean_busy_minutes": 19.65275813295615,
+      "load_share": 0.0231575
+    },
+    {
+      "dorm": 19,
+      "hour": 17,
+      "cycles": 1505,
+      "busy_minutes": 57228,
+      "mean_busy_minutes": 38.02524916943521,
+      "load_share": 0.04769
+    },
+    {
+      "dorm": 19,
+      "hour": 18,
+      "cycles": 1912,
+      "busy_minutes": 37672,
+      "mean_busy_minutes": 19.702928870292887,
+      "load_share": 0.031393333333333336
+    },
+    {
+      "dorm": 19,
+      "hour": 19,
+      "cycles": 1401,
+      "busy_minutes": 29670,
+      "mean_busy_minutes": 21.177730192719487,
+      "load_share": 0.024725
+    },
+    {
+      "dorm": 19,
+      "hour": 20,
+      "cycles": 1512,
+      "busy_minutes": 57315,
+      "mean_busy_minutes": 37.90674603174603,
+      "load_share": 0.0477625
+    },
+    {
+      "dorm": 19,
+      "hour": 21,
+      "cycles": 1922,
+      "busy_minutes": 38209,
+      "mean_busy_minutes": 19.879812695109262,
+      "load_share": 0.03184083333333333
+    },
+    {
+      "dorm": 19,
+      "hour": 22,
+      "cycles": 1421,
+      "busy_minutes": 27741,
+      "mean_busy_minutes": 19.52216748768473,
+      "load_share": 0.0231175
+    },
+    {
+      "dorm": 20,
+      "hour": 8,
+      "cycles": 1543,
+      "busy_minutes": 58501,
+      "mean_busy_minutes": 37.91380427738172,
+      "load_share": 0.048750833333333334
+    },
+    {
+      "dorm": 20,
+      "hour": 9,
+      "cycles": 1960,
+      "busy_minutes": 38716,
+      "mean_busy_minutes": 19.753061224489795,
+      "load_share": 0.03226333333333333
+    },
+    {
+      "dorm": 20,
+      "hour": 10,
+      "cycles": 1460,
+      "busy_minutes": 29618,
+      "mean_busy_minutes": 20.286301369863015,
+      "load_share": 0.024681666666666668
+    },
+    {
+      "dorm": 20,
+      "hour": 11,
+      "cycles": 1572,
+      "busy_minutes": 60509,
+      "mean_busy_minutes": 38.49173027989822,
+      "load_share": 0.050424166666666666
+    },
+    {
+      "dorm": 20,
+      "hour": 12,
+      "cycles": 1949,
+      "busy_minutes": 38066,
+      "mean_busy_minutes": 19.531041559774245,
+      "load_share": 0.03172166666666667
+    },
+    {
+      "dorm": 20,
+      "hour": 13,
+      "cycles": 1435,
+      "busy_minutes": 28700,
+      "mean_busy_minutes": 20.0,
+      "load_share": 0.023916666666666666
+    },
+    {
+      "dorm": 20,
+      "hour": 14,
+      "cycles": 1579,
+      "busy_minutes": 59952,
+      "mean_busy_minutes": 37.968334388853705,
+      "load_share": 0.04996
+    },
+    {
+      "dorm": 20,
+      "hour": 15,
+      "cycles": 1907,
+      "busy_minutes": 37236,
+      "mean_busy_minutes": 19.525957000524382,
+      "load_share": 0.03103
+    },
+    {
+      "dorm": 20,
+      "hour": 16,
+      "cycles": 1392,
+      "busy_minutes": 27297,
+      "mean_busy_minutes": 19.60991379310345,
+      "load_share": 0.0227475
+    },
+    {
+      "dorm": 20,
+      "hour": 17,
+      "cycles": 1581,
+      "busy_minutes": 59767,
+      "mean_busy_minutes": 37.80328905755851,
+      "load_share": 0.049805833333333334
+    },
+    {
+      "dorm": 20,
+      "hour": 18,
+      "cycles": 1922,
+      "busy_minutes": 37140,
+      "mean_busy_minutes": 19.323621227887617,
+      "load_share": 0.03095
+    },
+    {
+      "dorm": 20,
+      "hour": 19,
+      "cycles": 1403,
+      "busy_minutes": 28213,
+      "mean_busy_minutes": 20.10905203136137,
+      "load_share": 0.023510833333333335
+    },
+    {
+      "dorm": 20,
+      "hour": 20,
+      "cycles": 1573,
+      "busy_minutes": 59227,
+      "mean_busy_minutes": 37.65225683407502,
+      "load_share": 0.049355833333333335
+    },
+    {
+      "dorm": 20,
+      "hour": 21,
+      "cycles": 1973,
+      "busy_minutes": 39040,
+      "mean_busy_minutes": 19.787126203750635,
+      "load_share": 0.03253333333333333
+    },
+    {
+      "dorm": 20,
+      "hour": 22,
+      "cycles": 1449,
+      "busy_minutes": 28768,
+      "mean_busy_minutes": 19.85369220151829,
+      "load_share": 0.023973333333333333
+    }
+  ],
+  "input_rows": 500000,
+  "input_minutes": 20007100,
+  "tolerance": 1e-09
+}

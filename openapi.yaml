@@ -34,6 +34,9 @@ tags:
   - name: compute
     description: Паралельний розрахунок ЛР2
 
+  - name: reports
+    description: Пакетні звіти Spark (ЛР4)
+
 paths:
   /health:
     get:
@@ -376,6 +379,116 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+
+  /v1/reports/main/refresh:
+    post:
+      operationId: refreshReport
+      summary: Асинхронно запустити звіт Spark
+      tags: [reports]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRefresh"
+      responses:
+        "202":
+          description: Звіт запущено
+          headers:
+            Location:
+              schema:
+                type: string
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [run, state, job]
+                properties:
+                  run:
+                    type: string
+                  state:
+                    type: string
+                  job:
+                    $ref: "#/components/schemas/ReportJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Звіт уже обчислюється
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Запускач Spark недоступний
+
+  /v1/reports/main:
+    get:
+      operationId: getReport
+      summary: Стан задачі та останній опублікований звіт
+      tags: [reports]
+      responses:
+        "200":
+          description: Стан і результат
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job, report, rows]
+                properties:
+                  job:
+                    $ref: "#/components/schemas/ReportJob"
+                  report:
+                    type: [object, "null"]
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReportRow"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/reports/main/reference:
+    get:
+      operationId: getReportReference
+      summary: Незалежний еталон звіту
+      tags: [reports]
+      parameters:
+        - name: dataset
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [small, large]
+      responses:
+        "200":
+          description: Еталон без Spark
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rows, input_rows, input_minutes, tolerance]
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReportRow"
+                  input_rows:
+                    type: integer
+                  input_minutes:
+                    type: integer
+                  tolerance:
+                    type: number
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   securitySchemes:
     apiToken:
@@ -393,6 +506,67 @@ components:
       example: "1"
 
   schemas:
+
+    ReportRefresh:
+      type: object
+      additionalProperties: false
+      properties:
+        dataset:
+          type: string
+          enum: [small, large]
+          default: small
+        mode:
+          type: string
+          enum: [baseline, salt, aqe, broadcast, shuffle]
+          default: baseline
+        partitions:
+          type: integer
+          minimum: 2
+          maximum: 128
+          default: 16
+        fault_delay_s:
+          type: integer
+          minimum: 0
+          maximum: 10
+          default: 0
+
+    ReportJob:
+      type: object
+      required: [state]
+      properties:
+        run:
+          type: string
+        state:
+          type: string
+          enum: [idle, running, done, failed, unavailable]
+
+    ReportRow:
+      type: object
+      required:
+        - dorm
+        - hour
+        - cycles
+        - busy_minutes
+        - mean_busy_minutes
+        - load_share
+      properties:
+        dorm:
+          type: integer
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        cycles:
+          type: integer
+        busy_minutes:
+          type: integer
+        mean_busy_minutes:
+          type: number
+        load_share:
+          type: number
+          minimum: 0
+          maximum: 1
+
     CycleStartCreate:
       type: object
       additionalProperties: false
@@ -547,15 +721,15 @@ components:
               $ref: "#/components/schemas/Percentiles"
             service_ms:
               $ref: "#/components/schemas/Percentiles"
-          ray_in_flight:
-            type: integer
-            description: Поточна кількість незавершених задач Ray
-          ray_in_flight_peak:
-            type: integer
-            description: Максимальна кількість незавершених задач Ray
-          ray_in_flight_limit:
-            type: integer
-            description: Ліміт незавершених задач Ray
+        ray_in_flight:
+          type: integer
+          description: Поточна кількість незавершених задач Ray
+        ray_in_flight_peak:
+          type: integer
+          description: Максимальна кількість незавершених задач Ray
+        ray_in_flight_limit:
+          type: integer
+          description: Ліміт незавершених задач Ray
 
     ComputeRequest:
       type: object
