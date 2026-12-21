@@ -16,7 +16,7 @@ x-api: &api
     RAY_ADDRESS: ray://ray-head:10001
     RUNNER_URL: http://spark-runner:8000
     KAFKA_BOOTSTRAP: kafka:9092
-    EVENTS_TOPIC: ${EVENTS_TOPIC:-events}
+    EVENTS_TOPIC: ${EVENTS_TOPIC:-machine-telemetry}
     ETCD_URL: http://etcd:2379
     QUEUE_CAPACITY: ${QUEUE_CAPACITY:-50}
     WORKERS: ${WORKERS:-4}
@@ -49,7 +49,7 @@ x-spark: &spark
     SPARK_CONF_DIR: /opt/spark-conf
     DATABASE_URL: postgresql://app:app@postgres:5432/app
     KAFKA_BOOTSTRAP: kafka:9092
-    EVENTS_TOPIC: ${EVENTS_TOPIC:-events}
+    EVENTS_TOPIC: ${EVENTS_TOPIC:-machine-telemetry}
     SPARK_AQE: ${SPARK_AQE:-on}
     BROADCAST_THRESHOLD: ${BROADCAST_THRESHOLD:-10m}
     WATERMARK_MINUTES: ${WATERMARK_MINUTES:-10}
@@ -239,7 +239,7 @@ services:
       - "/scripts/topics.sh"
     environment:
       BOOTSTRAP: kafka:9092
-      TOPICS: "${EVENTS_TOPIC:-events}:${EVENTS_PARTITIONS:-3} domain-events:3"
+      TOPICS: "${EVENTS_TOPIC:-machine-telemetry}:${EVENTS_PARTITIONS:-1} domain-events:3"
     volumes:
       - "./configs/kafka:/scripts:ro"
     depends_on:
@@ -323,8 +323,18 @@ services:
     command:
       - "sh"
       - "-c"
-      - "mkdir -p /data/spark-events && exec spark-submit --master spark://spark-master:7077 --conf spark.ui.port=4041 --conf
+      - "mkdir -p /data/spark-events /data/faults && exec spark-submit --master spark://spark-master:7077 --conf spark.ui.port=4041 --conf
         spark.cores.max=2 --conf spark.executor.memory=1g /jobs/stream.py"
+    environment:
+      # ЛР5: параметри потокової задачі (spark/jobs/stream.py); решта змінних - з x-spark
+      SPARK_CONF_DIR: /opt/spark-conf
+      DATABASE_URL: postgresql://app:app@postgres:5432/app
+      KAFKA_BOOTSTRAP: kafka:9092
+      EVENTS_TOPIC: ${EVENTS_TOPIC:-machine-telemetry}
+      WATERMARK_SECONDS: ${WATERMARK_SECONDS:-60}
+      DEDUP: ${DEDUP:-on}
+      STREAM_NAME: ${STREAM_NAME:-main}
+      TRIGGER_S: ${TRIGGER_S:-2}
     ports:
       - "${SPARK_STREAM_UI_PORT:-4041}:4041"
     depends_on:
