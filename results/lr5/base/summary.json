@@ -1,0 +1,52 @@
+{
+ "experiment": "base",
+ "run": {
+  "name": "base-164810",
+  "scenario": "normal",
+  "watermark_s": 60,
+  "dedup": true,
+  "fault": null,
+  "speed": 10,
+  "sent": 721,
+  "distinct_events": 720,
+  "duplicates_sent": 0,
+  "late_sent": 0,
+  "late_over_watermark": 0,
+  "counted_events": 720,
+  "dropped_events": 0,
+  "dropped_share": 0.0,
+  "windows": 20,
+  "reference_windows": 20,
+  "mismatches": [],
+  "latency_s": {
+   "median": 45.602096915245056,
+   "max": 72.60690784454346
+  },
+  "stream": {
+   "name": "base-164810",
+   "watermark_s": 60,
+   "dedup": true,
+   "last_batch_id": 31,
+   "watermark": "2026-10-12T08:12:00.000Z",
+   "input_rows": 721,
+   "dropped_events": 0,
+   "written_batches": 9,
+   "replayed_batches": 0
+  },
+  "stream_starts": 1,
+  "replayed_batches_log": [],
+  "tick": {
+   "event_id": "tick-1791792780000",
+   "floor_id": 0,
+   "machine_id": 0,
+   "power_w": 0,
+   "event_time": "2026-10-12T08:13:00.000Z"
+  }
+ },
+ "checks": {
+  "all_windows_finalized": true,
+  "equals_reference": true,
+  "over_threshold_present": true
+ },
+ "passed": true
+}

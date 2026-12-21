@@ -1,0 +1,300 @@
+{
+ "experiment": "duplicates",
+ "runs": [
+  {
+   "name": "dup-on-165017",
+   "scenario": "duplicates",
+   "watermark_s": 60,
+   "dedup": true,
+   "fault": null,
+   "speed": 10,
+   "sent": 762,
+   "distinct_events": 720,
+   "duplicates_sent": 41,
+   "late_sent": 0,
+   "late_over_watermark": 0,
+   "counted_events": 720,
+   "dropped_events": 0,
+   "dropped_share": 0.0,
+   "windows": 20,
+   "reference_windows": 20,
+   "mismatches": [],
+   "latency_s": {
+    "median": 45.194674253463745,
+    "max": 72.19406628608704
+   },
+   "stream": {
+    "name": "dup-on-165017",
+    "watermark_s": 60,
+    "dedup": true,
+    "last_batch_id": 31,
+    "watermark": "2026-10-12T08:12:00.000Z",
+    "input_rows": 762,
+    "dropped_events": 0,
+    "written_batches": 9,
+    "replayed_batches": 0
+   },
+   "stream_starts": 1,
+   "replayed_batches_log": [],
+   "tick": {
+    "event_id": "tick-1791792780000",
+    "floor_id": 0,
+    "machine_id": 0,
+    "power_w": 0,
+    "event_time": "2026-10-12T08:13:00.000Z"
+   }
+  },
+  {
+   "name": "dup-off-165201",
+   "scenario": "duplicates",
+   "watermark_s": 60,
+   "dedup": false,
+   "fault": null,
+   "speed": 10,
+   "sent": 762,
+   "distinct_events": 720,
+   "duplicates_sent": 41,
+   "late_sent": 0,
+   "late_over_watermark": 0,
+   "counted_events": 761,
+   "dropped_events": -41,
+   "dropped_share": -0.05694444444444444,
+   "windows": 20,
+   "reference_windows": 20,
+   "mismatches": [
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:00:00.000Z",
+     "field": "events",
+     "got": 63,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:00:00.000Z",
+     "field": "avg_power_w",
+     "got": 8333.333333333334,
+     "expected": 7666.666666666667
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:01:00.000Z",
+     "field": "events",
+     "got": 63,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:01:00.000Z",
+     "field": "avg_power_w",
+     "got": 10333.333333333334,
+     "expected": 10000.0
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:02:00.000Z",
+     "field": "events",
+     "got": 65,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:02:00.000Z",
+     "field": "avg_power_w",
+     "got": 5166.666666666667,
+     "expected": 4633.333333333333
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:03:00.000Z",
+     "field": "events",
+     "got": 61,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:04:00.000Z",
+     "field": "events",
+     "got": 62,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:04:00.000Z",
+     "field": "avg_power_w",
+     "got": 3200.0,
+     "expected": 3000.0
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:05:00.000Z",
+     "field": "events",
+     "got": 63,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:05:00.000Z",
+     "field": "avg_power_w",
+     "got": 5600.0,
+     "expected": 5300.0
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:06:00.000Z",
+     "field": "events",
+     "got": 61,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:07:00.000Z",
+     "field": "events",
+     "got": 67,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:07:00.000Z",
+     "field": "avg_power_w",
+     "got": 11000.0,
+     "expected": 10000.0
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:08:00.000Z",
+     "field": "events",
+     "got": 64,
+     "expected": 60
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:08:00.000Z",
+     "field": "avg_power_w",
+     "got": 5500.0,
+     "expected": 4633.333333333333
+    },
+    {
+     "floor_id": 1,
+     "window_start": "2026-10-12T08:09:00.000Z",
+     "field": "events",
+     "got": 61,
+     "expected": 60
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:00:00.000Z",
+     "field": "events",
+     "got": 13,
+     "expected": 12
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:00:00.000Z",
+     "field": "avg_power_w",
+     "got": 1333.3333333333333,
+     "expected": 1000.0
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:02:00.000Z",
+     "field": "events",
+     "got": 14,
+     "expected": 12
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:02:00.000Z",
+     "field": "avg_power_w",
+     "got": 3966.6666666666665,
+     "expected": 3300.0
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:03:00.000Z",
+     "field": "events",
+     "got": 13,
+     "expected": 12
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:03:00.000Z",
+     "field": "avg_power_w",
+     "got": 1300.0,
+     "expected": 1200.0
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:04:00.000Z",
+     "field": "events",
+     "got": 13,
+     "expected": 12
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:04:00.000Z",
+     "field": "avg_power_w",
+     "got": 1300.0,
+     "expected": 1200.0
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:05:00.000Z",
+     "field": "events",
+     "got": 13,
+     "expected": 12
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:05:00.000Z",
+     "field": "avg_power_w",
+     "got": 1600.0,
+     "expected": 1500.0
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:07:00.000Z",
+     "field": "events",
+     "got": 15,
+     "expected": 12
+    },
+    {
+     "floor_id": 2,
+     "window_start": "2026-10-12T08:08:00.000Z",
+     "field": "events",
+     "got": 14,
+     "expected": 12
+    }
+   ],
+   "latency_s": {
+    "median": 45.07802093029022,
+    "max": 72.07828187942505
+   },
+   "stream": {
+    "name": "dup-off-165201",
+    "watermark_s": 60,
+    "dedup": false,
+    "last_batch_id": 32,
+    "watermark": "2026-10-12T08:12:00.000Z",
+    "input_rows": 762,
+    "dropped_events": 0,
+    "written_batches": 9,
+    "replayed_batches": 0
+   },
+   "stream_starts": 1,
+   "replayed_batches_log": [],
+   "tick": {
+    "event_id": "tick-1791792780000",
+    "floor_id": 0,
+    "machine_id": 0,
+    "power_w": 0,
+    "event_time": "2026-10-12T08:13:00.000Z"
+   }
+  }
+ ],
+ "checks": {
+  "dedup_equals_reference": true,
+  "without_dedup_result_changes": true
+ },
+ "passed": true
+}
