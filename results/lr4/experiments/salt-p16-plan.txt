@@ -1,0 +1,25 @@
+*(7) Project [dorm#1L, hour#19, cycles#40L, busy_minutes#41L, (cast(busy_minutes#41L as double) / cast(cycles#40L as double)) AS mean_busy_minutes#51, (cast(busy_minutes#41L as double) / cast(((machine_count#8L * observation_days#9L) * 60) as double)) AS load_share#52]
++- *(7) HashAggregate(keys=[dorm#1L, hour#19, machine_count#8L, observation_days#9L], functions=[sum(partial_cycles#21L), sum(partial_minutes#22L)], output=[dorm#1L, hour#19, machine_count#8L, observation_days#9L, cycles#40L, busy_minutes#41L])
+   +- Exchange hashpartitioning(dorm#1L, hour#19, machine_count#8L, observation_days#9L, 16), ENSURE_REQUIREMENTS, [plan_id=144]
+      +- *(6) HashAggregate(keys=[dorm#1L, hour#19, machine_count#8L, observation_days#9L], functions=[partial_sum(partial_cycles#21L), partial_sum(partial_minutes#22L)], output=[dorm#1L, hour#19, machine_count#8L, observation_days#9L, sum#55L, sum#56L])
+         +- *(6) HashAggregate(keys=[dorm#1L, hour#19, machine_count#8L, observation_days#9L, salt#11], functions=[count(1), sum(occupied#20L)], output=[dorm#1L, hour#19, machine_count#8L, observation_days#9L, partial_cycles#21L, partial_minutes#22L])
+            +- *(6) HashAggregate(keys=[dorm#1L, hour#19, machine_count#8L, observation_days#9L, salt#11], functions=[partial_count(1), partial_sum(occupied#20L)], output=[dorm#1L, hour#19, machine_count#8L, observation_days#9L, salt#11, count#59L, sum#60L])
+               +- *(6) Project [dorm#1L, salt#11, machine_count#8L, observation_days#9L, cast(pmod(hour_index#18L, 24) as int) AS hour#19, (least(end_min#16L, ((hour_index#18L + 1) * 60)) - greatest(start_min#15L, (hour_index#18L * 60))) AS occupied#20L]
+                  +- *(6) Generate explode(sequence(FLOOR((cast(start_min#15L as double) / 60.0)), FLOOR((cast((end_min#16L - 1) as double) / 60.0)), None, Some(UTC))), [dorm#1L, salt#11, machine_count#8L, observation_days#9L, start_min#15L, end_min#16L], false, [hour_index#18L]
+                     +- *(6) Project [dorm#1L, salt#11, machine_count#8L, observation_days#9L, start_min#15L, (start_min#15L + minutes#5L) AS end_min#16L]
+                        +- *(6) Project [dorm#1L, salt#11, minutes#5L, machine_count#8L, observation_days#9L, FLOOR((cast(unix_seconds(start#4) as double) / 60.0)) AS start_min#15L]
+                           +- *(6) SortMergeJoin [dorm#1L, salt#11], [dorm#6L, salt#13], Inner
+                              :- *(2) Sort [dorm#1L ASC NULLS FIRST, salt#11 ASC NULLS FIRST], false, 0
+                              :  +- Exchange hashpartitioning(dorm#1L, salt#11, 16), ENSURE_REQUIREMENTS, [plan_id=119]
+                              :     +- *(1) Project [dorm#1L, start#4, minutes#5L, cast(pmod(xxhash64(cycle_id#0, 42), 8) as int) AS salt#11]
+                              :        +- *(1) Filter (isnotnull(dorm#1L) AND isnotnull(cast(pmod(xxhash64(cycle_id#0, 42), 8) as int)))
+                              :           +- *(1) ColumnarToRow
+                              :              +- FileScan parquet [cycle_id#0,dorm#1L,start#4,minutes#5L] Batched: true, DataFilters: [isnotnull(dorm#1L), isnotnull(cast(pmod(xxhash64(cycle_id#0, 42), 8) as int))], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/lr4/large/history], PartitionFilters: [], PushedFilters: [IsNotNull(dorm)], ReadSchema: struct<cycle_id:string,dorm:bigint,start:timestamp,minutes:bigint>
+                              +- *(5) Sort [dorm#6L ASC NULLS FIRST, salt#13 ASC NULLS FIRST], false, 0
+                                 +- Exchange hashpartitioning(dorm#6L, salt#13, 16), ENSURE_REQUIREMENTS, [plan_id=130]
+                                    +- CartesianProduct
+                                       :- *(3) Filter isnotnull(dorm#6L)
+                                       :  +- *(3) ColumnarToRow
+                                       :     +- FileScan parquet [dorm#6L,machine_count#8L,observation_days#9L] Batched: true, DataFilters: [isnotnull(dorm#6L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/lr4/large/dorms], PartitionFilters: [], PushedFilters: [IsNotNull(dorm)], ReadSchema: struct<dorm:bigint,machine_count:bigint,observation_days:bigint>
+                                       +- *(4) Project [cast(id#12L as int) AS salt#13]
+                                          +- *(4) Range (0, 8, step=1, splits=4)

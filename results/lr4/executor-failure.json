@@ -1,0 +1,18 @@
+{
+  "old_run": "20261221-110338-8859c4",
+  "new_run": "20261221-110403-32250b",
+  "executor_lost": {
+    "app_id": "app-20261221110407-0008",
+    "executor_id": "0",
+    "pid": 819,
+    "active_tasks": 2,
+    "worker": "spark-worker-1",
+    "killed_at": 1797851067.534278
+  },
+  "state": "done",
+  "reference_match": true,
+  "old_report_reads": 51,
+  "new_report_reads": 3,
+  "partial_reports": 0,
+  "atomic_publication": true
+}

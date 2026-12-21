@@ -193,8 +193,9 @@ services:
   spark-runner:
     <<: *spark
     command:
-      - "python"
-      - "/runner/runner.py"
+      - "sh"
+      - "-c"
+      - "python /jobs/laundry_data.py --out /data/lr4/small --rows 5000 --seed 27 && python /jobs/laundry_reference.py --data /data/lr4/small && exec python /runner/runner.py"
     ports:
       - "${SPARK_JOB_UI_PORT:-4040}:4040"
     depends_on:

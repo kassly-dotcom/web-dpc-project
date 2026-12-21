@@ -1,0 +1,12 @@
+application app-20261221105731-0005
+stage  attempt  tasks   max ms   med ms  max/med    max rec    med rec  name
+    0        0      1     1058     1058      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+       durations, ms: 1058
+    1        0      1     1555     1555      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+       durations, ms: 1555
+    2        0     20     2630      230     11.5      25000      25000  collect at /jobs/report.py:140
+       durations, ms: 2630 2626 2625 2612 377 264 253 253 242 232 227 226 206 197 197 192 173 163 158 141
+    3        0      1      295      295      1.0         20         20  collect at /jobs/report.py:140
+       durations, ms: 295
+    4        0      8     2599     1474      1.8     231583      31581  collect at /jobs/report.py:140
+       durations, ms: 2599 2517 2496 2490 457 304 228 224

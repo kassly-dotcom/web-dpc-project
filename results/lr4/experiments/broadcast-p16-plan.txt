@@ -1,0 +1,16 @@
+*(3) Project [dorm#1L, hour#16, cycles#18L, busy_minutes#19L, (cast(busy_minutes#19L as double) / cast(cycles#18L as double)) AS mean_busy_minutes#36, (cast(busy_minutes#19L as double) / cast(((machine_count#8L * observation_days#9L) * 60) as double)) AS load_share#37]
++- *(3) HashAggregate(keys=[dorm#1L, hour#16, machine_count#8L, observation_days#9L], functions=[count(1), sum(occupied#17L)], output=[dorm#1L, hour#16, machine_count#8L, observation_days#9L, cycles#18L, busy_minutes#19L])
+   +- Exchange hashpartitioning(dorm#1L, hour#16, machine_count#8L, observation_days#9L, 16), ENSURE_REQUIREMENTS, [plan_id=95]
+      +- *(2) HashAggregate(keys=[dorm#1L, hour#16, machine_count#8L, observation_days#9L], functions=[partial_count(1), partial_sum(occupied#17L)], output=[dorm#1L, hour#16, machine_count#8L, observation_days#9L, count#40L, sum#41L])
+         +- *(2) Project [dorm#1L, machine_count#8L, observation_days#9L, cast(pmod(hour_index#15L, 24) as int) AS hour#16, (least(end_min#13L, ((hour_index#15L + 1) * 60)) - greatest(start_min#12L, (hour_index#15L * 60))) AS occupied#17L]
+            +- *(2) Generate explode(sequence(FLOOR((cast(start_min#12L as double) / 60.0)), FLOOR((cast((end_min#13L - 1) as double) / 60.0)), None, Some(UTC))), [dorm#1L, machine_count#8L, observation_days#9L, start_min#12L, end_min#13L], false, [hour_index#15L]
+               +- *(2) Project [dorm#1L, machine_count#8L, observation_days#9L, start_min#12L, (start_min#12L + minutes#5L) AS end_min#13L]
+                  +- *(2) Project [dorm#1L, minutes#5L, machine_count#8L, observation_days#9L, FLOOR((cast(unix_seconds(start#4) as double) / 60.0)) AS start_min#12L]
+                     +- *(2) BroadcastHashJoin [dorm#1L], [dorm#6L], Inner, BuildRight, false, false
+                        :- *(2) Filter isnotnull(dorm#1L)
+                        :  +- *(2) ColumnarToRow
+                        :     +- FileScan parquet [dorm#1L,start#4,minutes#5L] Batched: true, DataFilters: [isnotnull(dorm#1L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/lr4/large/history], PartitionFilters: [], PushedFilters: [IsNotNull(dorm)], ReadSchema: struct<dorm:bigint,start:timestamp,minutes:bigint>
+                        +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, bigint, false]),false), [plan_id=86]
+                           +- *(1) Filter isnotnull(dorm#6L)
+                              +- *(1) ColumnarToRow
+                                 +- FileScan parquet [dorm#6L,machine_count#8L,observation_days#9L] Batched: true, DataFilters: [isnotnull(dorm#6L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/lr4/large/dorms], PartitionFilters: [], PushedFilters: [IsNotNull(dorm)], ReadSchema: struct<dorm:bigint,machine_count:bigint,observation_days:bigint>
