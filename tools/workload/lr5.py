@@ -12,7 +12,7 @@
         spark-worker-2 spark-runner stream
     uv run tools/workload/lr5.py base         # О5.2: базовий набір без дублів, W = 60 с
     uv run tools/workload/lr5.py duplicates   # О5.1: дублі з усуненням і без нього
-    uv run tools/workload/lr5.py lateness     # О5.3: запізнілі події, W = 30 с і W = 90 с
+    uv run tools/workload/lr5.py lateness     # О5.3: запізнілі події, W = 10 с і W = 90 с
     uv run tools/workload/lr5.py recovery     # О5.4: відмова після запису мікропакета і kill
     uv run tools/workload/lr5.py batch        # О5.5: потік і пакетний розрахунок
 
@@ -298,10 +298,12 @@ def duplicates(lab: Lab, out: Path) -> None:
 
 def lateness(lab: Lab, out: Path) -> None:
     small, large = lab.args.watermarks
-    print(f"\nО5.3 - очікування: сценарій late (10 % подій на 1-60 с пізніше). З W = {small} с частину подій із "
-          f"запізненням понад ~{small} с буде відкинуто, і вікна з ними матимуть менше подій; з W = {large} с - "
-          f"жодної, бо всі запізнення не більші за 60 с. Результат з W = {large} с з'явиться пізніше приблизно на "
-          f"{large - small} с часу подій.", flush=True)
+    lag = round(2 * lab.args.speed)  # інтервал запуску пакетів (TRIGGER_S = 2 с) у секундах часу подій
+    print(f"\nО5.3 - очікування: сценарій late (10 % подій на 1-60 с пізніше). Межа водяного знака оновлюється "
+          f"лише між мікропакетами (кожні ~{lag} с часу подій) і перевіряється за кінцем 10-секундного моменту, "
+          f"тож відкидаються події із запізненням приблизно понад W + {lag + 10} с. З W = {small} с це частина "
+          f"подій із запізненням 40-60 с; з W = {large} с - жодної. Результат з W = {large} с з'явиться пізніше "
+          f"приблизно на {large - small} с часу подій.", flush=True)
     runs = [lab.run(f"late-{w}", "late", w) for w in (small, large)]
     print("\n| W, с | Запізнілих подій | Запізнення > W | Враховано | Відкинуто | Частка відкинутих | Вікон з розбіжностями "
           "| Затримка результату, с (медіана / макс.) | Те саме в часі подій, с |")
@@ -398,7 +400,7 @@ def main() -> None:
     parser.add_argument("--minutes", type=int, default=10)
     parser.add_argument("--speed", type=float, default=10, help="прискорення надсилання відносно часу подій")
     parser.add_argument("--watermark", type=int, default=60, help="допустиме запізнення, с (О5.1, О5.2, О5.4, О5.5)")
-    parser.add_argument("--watermarks", type=int, nargs=2, default=[30, 90], help="два значення для О5.3, с")
+    parser.add_argument("--watermarks", type=int, nargs=2, default=[10, 90], help="два значення для О5.3, с")
     parser.add_argument("--trigger-s", type=int, default=2)
     args = parser.parse_args()
     out = ROOT / "results" / "lr5" / args.experiment
