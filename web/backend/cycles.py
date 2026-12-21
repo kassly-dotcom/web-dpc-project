@@ -33,6 +33,7 @@ from .faults import fault
 from .idempotency import Stored
 from .problems import PROBLEM_MEDIA_TYPE, ProblemError, problem_body
 from .ratelimit import limit_writes
+from .outbox import add_event
 
 router = APIRouter(prefix="/v1/cycles", tags=["cycles"])
 
@@ -40,7 +41,7 @@ MAX_LIMIT = 50
 DEFAULT_LIMIT = 20
 
 _COLUMNS = """id, machine_id, program, duration_min, status, version, price_kopecks,
-              created_at, expires_at, started_at, finished_at"""
+              created_at, expires_at, started_at, finished_at, start_pending"""
 
 FIRST_PAGE_SQL = f"""
     SELECT {_COLUMNS}
@@ -114,7 +115,7 @@ def list_cycles(
             SET status = 'expired', version = version + 1
             WHERE user_id = %(user_id)s::bigint
               AND status = 'held'
-              AND expires_at <= now()""",
+              AND expires_at <= now() AND NOT start_pending""",
             {"user_id": user_id},
         )
         conn.commit()
@@ -202,7 +203,7 @@ INSERT_CYCLE = f"""
 
 EXPIRE_HELD = """
     UPDATE cycle SET status = 'expired', version = version + 1
-    WHERE machine_id = %(machine_id)s AND status = 'held' AND expires_at <= now()
+    WHERE machine_id = %(machine_id)s AND status = 'held' AND expires_at <= now() AND NOT start_pending
 """
 
 
@@ -301,6 +302,21 @@ def create_cycle(
                 return _reply(stored, replayed=True)
             result = _busy(body.machine_id, request_id)
 
+        # О4.2: подія бронювання в тій самій транзакції.
+        if result.status == 201:
+            add_event(
+                conn,
+                "cycle.held",
+                result.body["id"],
+                result.body["version"],
+                {
+                    "cycle_id": result.body["id"],
+                    "user_id": str(user_id),
+                    "machine_id": result.body["machine_id"],
+                    "program": result.body["program"],
+                },
+            )
+
         idempotency.save(conn, user_id, CREATE_OPERATION, key, result)
         conn.commit()  # ключ, цикл, стан машини й відповідь фіксуються разом
     except Exception:
@@ -385,7 +401,7 @@ def change_program(
                 price_kopecks = %(price_kopecks)s, version = c.version + 1
             FROM machine AS m
             WHERE c.id::text = %(cycle_id)s AND c.user_id = %(user_id)s::bigint
-              AND c.version = %(version)s AND c.status = 'held' AND c.expires_at > now()
+              AND c.version = %(version)s AND c.status = 'held' AND c.expires_at > now() AND NOT c.start_pending
               AND m.id = c.machine_id AND m.kind = %(kind)s
             RETURNING {", ".join("c." + col.strip() for col in _COLUMNS.split(","))}""",
         {"cycle_id": cycle_id, "user_id": user_id, "version": version, "program": body.program,
@@ -407,7 +423,7 @@ def change_program(
         raise ProblemError(412, "precondition_failed", "Precondition failed",
                            f"Cycle changed: current ETag is {_etag(current.version)}",
                            headers={"ETag": _etag(current.version)})
-    if current.status != "held" or current.expires_at <= datetime.now(timezone.utc):
+    if current.start_pending or current.status != "held" or current.expires_at <= datetime.now(timezone.utc):
         raise ProblemError(409, "cycle_not_modifiable", "Cycle cannot be changed",
                            f"Only a held cycle can change its program (status: {current.status})")
     raise ProblemError(409, "program_machine_mismatch", "Program does not match machine",
@@ -429,7 +445,7 @@ def cancel_cycle(
     try:
         cancelled = conn.exec_driver_sql(
             f"""UPDATE cycle SET status = 'cancelled', version = version + 1
-                WHERE id::text = %(cycle_id)s AND user_id = %(user_id)s::bigint AND status = 'held'
+                WHERE id::text = %(cycle_id)s AND user_id = %(user_id)s::bigint AND status = 'held' AND NOT start_pending
                 RETURNING {_COLUMNS}""",
             {"cycle_id": cycle_id, "user_id": user_id},
         ).first()

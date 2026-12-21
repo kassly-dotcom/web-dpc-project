@@ -21,13 +21,13 @@ pytestmark = pytest.mark.skipif(not TEST_DB, reason="TEST_DATABASE_URL is not se
 
 if TEST_DB:
     sep = "&" if "?" in TEST_DB else "?"
-    os.environ["DATABASE_URL"] = f"{TEST_DB}{sep}options=-csearch_path%3Dlaundry_test"
+    os.environ["DATABASE_URL"] = f"{TEST_DB}{sep}options=-csearch_path%3Dlaundry_test%2Cpublic"
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 # Схему беремо зі справжніх міграцій О1.2 (+ індекс О1.5), а не пишемо вручну.
 SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
                 "005_rate_limit.sql", "006_more_programs.sql"]
-AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql"]
+AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql", "010_async_operations.sql", "011_message_quarantine.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');
@@ -44,7 +44,7 @@ def db():
 
     with engine.begin() as conn:
         conn.exec_driver_sql("DROP SCHEMA IF EXISTS laundry_test CASCADE; CREATE SCHEMA laundry_test")
-        conn.exec_driver_sql("SET search_path TO laundry_test")
+        conn.exec_driver_sql("SET search_path TO laundry_test, public")
         for name in SCHEMA_FILES:
             conn.exec_driver_sql((MIGRATIONS / name).read_text(encoding="utf-8"))
         conn.exec_driver_sql(TEST_DATA)

@@ -92,6 +92,8 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+
 volumes:
   web-pgdata:
   web-faults:   # О2.3: прапорці /faults/<місце>, спільні для app-a і app-b

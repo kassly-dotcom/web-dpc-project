@@ -29,7 +29,7 @@ def list_machines(
                 SELECT 1
                 FROM cycle c
                 WHERE c.machine_id = m.id
-                  AND (c.status = 'running' OR (c.status = 'held' AND c.expires_at > now())))
+                  AND (c.status = 'running' OR (c.status = 'held' AND (c.expires_at > now() OR c.start_pending))))
                   THEN 'reserved'
             ELSE 'available'
         END AS status

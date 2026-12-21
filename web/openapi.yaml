@@ -4,7 +4,7 @@
 openapi: 3.1.0
 info:
   title: Dormitory Laundry - Web API
-  version: 3.0.0
+  version: 4.0.0
   license:
     name: MIT
     identifier: MIT
@@ -505,6 +505,102 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+
+  /v1/cycles/{cycle_id}/starts:
+    post:
+      operationId: startCycle
+      summary: Асинхронний запуск циклу
+      description: Повтор із тим самим Idempotency-Key повертає ту саму операцію.
+      tags: [cycles]
+      parameters:
+        - $ref: "#/components/parameters/CycleId"
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "202":
+          description: Операцію прийнято
+          headers:
+            Location:
+              description: Адреса стану операції
+              schema:
+                type: string
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+            Idempotent-Replayed:
+              $ref: "#/components/headers/IdempotentReplayed"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/CycleNotFound"
+        "409":
+          description: Запуск циклу неможливий
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /v1/operations/{op}:
+    get:
+      operationId: getOperation
+      summary: Отримання стану власної операції
+      tags: [cycles]
+      parameters:
+        - name: op
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Поточний стан та результат операції
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Операцію не знайдено або вона належить іншому користувачу
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -589,6 +685,31 @@ components:
       example: eyJ0IjoiMjAyNi0xMS0xN1QxNzowMDowMFoiLCJpIjoiNDEifQ
 
   schemas:
+
+    Operation:
+      type: object
+      required: [id, cycle_id, state, version, result, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        cycle_id:
+          type: string
+        state:
+          type: string
+          enum: [pending, running, succeeded, failed]
+        version:
+          type: integer
+          minimum: 1
+        result:
+          type: [object, "null"]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
     AuthLogin:
       type: object
       additionalProperties: false

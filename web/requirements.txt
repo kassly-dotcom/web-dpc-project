@@ -5,3 +5,5 @@ psycopg[binary]
 pytest
 httpx
 PyJWT
+kafka-python
+confluent-kafka

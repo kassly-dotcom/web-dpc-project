@@ -60,6 +60,7 @@ export function backoffMs(attempt, retryAfterS = null, {baseMs = RETRY.baseMs, c
 }
 
 const parseRetryAfter = (value) => {
+    if (value == null || value.trim() === "") return null;
     const seconds = Number(value);
     return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
 };
@@ -125,6 +126,7 @@ export function createApi({
             status: reply.status,
             data,
             location: reply.headers.get("location"),
+            retryAfter: parseRetryAfter(reply.headers.get("retry-after")),
             requestId,
             instance: reply.headers.get("x-instance"),
             etag: reply.headers.get("etag"),
@@ -186,6 +188,90 @@ export function createApi({
             const reply = await withRetries(
                 () => request("POST", "/v1/cycles", {json, headers: {"Idempotency-Key": key}}), key, onAttempt);
             return {...reply, key, cycle: pickCycle(reply.data)};
+        },
+
+        // О4.5. Асинхронний запуск із ключем ідемпотентності.
+        async startCycle(id, {key = newKey()} = {}) {
+            const reply = await withRetries(
+                () => request(
+                    "POST",
+                    `/v1/cycles/${encodeURIComponent(id)}/starts`,
+                    {headers: {"Idempotency-Key": key}},
+                ),
+                key,
+            );
+
+            if (reply.status !== 202 || !reply.data?.id) {
+                throw new Error("Некоректна відповідь запуску");
+            }
+
+            return {...reply, key};
+        },
+
+        // Опитування стану з дотриманням Retry-After.
+        async waitOperation(accepted, {
+            onUpdate,
+            maxWaitMs = 120000,
+            shouldContinue = () => true,
+        } = {}) {
+            const id = accepted.data.id;
+            const path = `/v1/operations/${encodeURIComponent(id)}`;
+
+            if (accepted.location !== path) {
+                throw new Error("Некоректний Location операції");
+            }
+
+            const deadline = now() + maxWaitMs;
+            let current = accepted;
+            let delay = Math.max(250, (current.retryAfter ?? 1) * 1000);
+
+            onUpdate?.(current.data);
+
+            while (true) {
+                if (!shouldContinue()) {
+                    throw new Error("Опитування припинено");
+                }
+
+                if (["succeeded", "failed"].includes(current.data.state)) {
+                    return current.data;
+                }
+
+                if (!["pending", "running"].includes(current.data.state)) {
+                    throw new Error("Невідомий стан операції");
+                }
+
+                if (now() + delay > deadline) {
+                    throw new Error(
+                        "Операція ще виконується. Перевірте її стан повторно.",
+                    );
+                }
+
+                await sleep(delay);
+
+                if (!shouldContinue()) {
+                    throw new Error("Опитування припинено");
+                }
+
+                try {
+                    const reply = await request("GET", path);
+
+                    if (reply.data?.id !== id) {
+                        throw new Error("Некоректний ідентифікатор операції");
+                    }
+
+                    current = reply;
+                    delay = Math.max(250, (reply.retryAfter ?? 1) * 1000);
+                    onUpdate?.(current.data);
+
+                } catch (error) {
+                    if (!isRetryable(error)) throw error;
+
+                    delay = Math.max(
+                        1000,
+                        (error.retryAfter ?? 1) * 1000,
+                    );
+                }
+            }
         },
 
         async getCycle(id) {

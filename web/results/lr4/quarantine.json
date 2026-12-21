@@ -1,0 +1,11 @@
+{
+  "operation_id": "92b9961d-22d0-48db-8dd3-b26e20f32c10",
+  "original_event_id": "34de1e7b-1c9f-426d-8e9e-2ea8cf0d1533",
+  "replayed_event_id": "34de1e7b-1c9f-426d-8e9e-2ea8cf0d1533",
+  "attempts": 3,
+  "quarantine_reason": "TemporaryExternalError: [Errno -2] Name or service not known",
+  "quarantine_state": "resolved",
+  "operation_state": "succeeded",
+  "external_effects": 1,
+  "notifications": 1
+}
