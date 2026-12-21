@@ -3,7 +3,7 @@
 
 import {
     createApi, DEFAULT_API, describeProblem, NetworkError, Problem, PROGRAM_FOR_KIND, PROGRAMS_FOR_KIND,
-    UnknownResultError,
+    UnknownResultError, newKey,
 } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -170,15 +170,152 @@ async function cancel(cycle) {
     await Promise.allSettled([loadMachines(), loadCycles()]);
 }
 
+// О4.5. Запуск циклу та показ результату операції.
+
+const activeStarts = new Set();
+
+const OPERATION_LABELS = {
+    pending: "Очікування оброблення",
+    running: "Виконується оплата й запуск",
+    succeeded: "Оплата успішна. Машину запущено",
+    failed: "Не вдалося запустити машину",
+};
+
+const FAILURE_LABELS = {
+    payment_declined: "Оплату відхилено",
+};
+
+function startStorageKey(cycleId) {
+    return "laundry.start." + JSON.stringify([
+        $("api").value.trim() || DEFAULT_API,
+        loggedInUser?.id,
+        cycleId,
+    ]);
+}
+
+function showOperation(operation) {
+    const result = operation.result ?? {};
+    const failed = operation.state === "failed";
+
+    showResult(el("div", {
+        className: failed ? "problem" :
+            operation.state === "succeeded" ? "ok" : "muted",
+    },
+        el("h3", {},
+            OPERATION_LABELS[operation.state] ?? operation.state),
+        details([
+            ["Операція", operation.id],
+            ["Цикл", operation.cycle_id],
+            ["Стан", operation.state],
+            ["Версія", operation.version],
+            ["Причина", FAILURE_LABELS[result.reason] ?? result.reason],
+            ["Оплата", result.payment_id],
+            ["Зовнішній ефект", result.effect_id],
+        ]),
+    ));
+}
+
+async function startAndWatch(cycle) {
+    if (!loggedInUser) {
+        throw new Error("Спочатку увійдіть в обліковий запис");
+    }
+
+    const slot = startStorageKey(cycle.id);
+
+    if (activeStarts.has(slot)) return;
+
+    // Ключ зберігається при повторі та перезавантаженні сторінки.
+    let key = localStorage.getItem(slot);
+
+    if (!key) {
+        key = newKey();
+        localStorage.setItem(slot, key);
+    }
+
+    const sessionToken = accessToken;
+    const sessionApi = $("api").value.trim();
+    const sameSession = () =>
+        accessToken === sessionToken &&
+        $("api").value.trim() === sessionApi;
+
+    const service = api();
+    activeStarts.add(slot);
+
+    let completed = false;
+
+    try {
+        showResult(el("p", {}, "Надсилаємо запит на запуск…"));
+
+        const accepted = await service.startCycle(cycle.id, {key});
+
+        if (!sameSession()) return;
+
+        let lastVersion = null;
+
+        const operation = await service.waitOperation(accepted, {
+            shouldContinue: sameSession,
+            onUpdate: (current) => {
+                if (sameSession() && current.version !== lastVersion) {
+                    showOperation(current);
+                    lastVersion = current.version;
+                }
+            },
+        });
+
+        if (!sameSession()) return;
+
+        showOperation(operation);
+        completed = true;
+
+    } catch (error) {
+        if (!sameSession()) return;
+
+        if (error instanceof UnknownResultError ||
+            error instanceof NetworkError) {
+            showResult(el("div", {className: "problem"},
+                el("h3", {}, "Результат запуску поки невідомий"),
+                el("p", {},
+                    "Натисніть «Перевірити запуск». ",
+                    "Буде використано той самий ключ."),
+            ));
+        } else {
+            showError(error);
+        }
+    } finally {
+        activeStarts.delete(slot);
+    }
+
+    if (sameSession() && completed) {
+        await Promise.allSettled([loadMachines(), loadCycles()]);
+    }
+}
+
 function cycleActions(c) {
-    if (c.status !== "held") return "";
+    const slot = startStorageKey(c.id);
+    const previousKey = localStorage.getItem(slot);
+    const start = el("button", {
+        type: "button",
+        textContent: previousKey ? "Перевірити запуск" : "Оплатити й запустити",
+        disabled: activeStarts.has(slot),
+    });
+
+    start.onclick = () => withButton(start, async () => {
+        await startAndWatch(c);
+
+        if (localStorage.getItem(slot)) {
+            start.textContent = "Перевірити запуск";
+        }
+    });
+
+    if (c.status !== "held") return previousKey ? start : "";
+    if (activeStarts.has(slot)) return start;
     const kind = c.program.endsWith("_dry") ? "dryer" : "washer";
     const other = PROGRAMS_FOR_KIND[kind].find((p) => p !== c.program);
     const change = el("button", {type: "button", className: "secondary", textContent: `→ ${other}`});
     change.onclick = () => withButton(change, () => changeProgram(c, other));
     const stop = el("button", {type: "button", className: "secondary", textContent: "Скасувати"});
     stop.onclick = () => withButton(stop, () => cancel(c));
-    return el("span", {}, change, " ", stop);
+    return el("span", {}, start, " ", change, " ", stop);
 }
 
 async function loadMachines() {

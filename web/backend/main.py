@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import auth, db, idempotency, middleware, ratelimit, staff
 from .cycles import router as cycles_router
+from .operations import router as operations_router
 from .jsonlog import INSTANCE, log
 from .machines import router as machines_router
 from .problems import install_problem_handlers
@@ -49,6 +50,7 @@ app.add_api_route("/v1/me", auth.me, methods=["GET"], tags=["auth"])
 app.include_router(staff.router)
 app.include_router(machines_router)
 app.include_router(cycles_router)
+app.include_router(operations_router)
 
 # Клієнт О1.7 — окрема вебсторінка на іншому походженні (http://localhost:8083),
 # тому браузеру потрібен дозвіл CORS. Лише перелічені походження, без "*".

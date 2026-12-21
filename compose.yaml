@@ -238,13 +238,75 @@ services:
       - "/scripts/topics.sh"
     environment:
       BOOTSTRAP: kafka:9092
-      TOPICS: ${EVENTS_TOPIC:-events}:${EVENTS_PARTITIONS:-3}
+      TOPICS: "${EVENTS_TOPIC:-events}:${EVENTS_PARTITIONS:-3} domain-events:3"
     volumes:
       - "./configs/kafka:/scripts:ro"
     depends_on:
       kafka:
         condition: service_healthy
     restart: "no"
+
+  outbox-publisher:
+    build: ./web
+    command: ["python", "-m", "web.backend.publisher"]
+    environment:
+      INSTANCE: outbox-publisher
+      DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
+      KAFKA_BOOTSTRAP: kafka:9092
+      DOMAIN_EVENTS_TOPIC: domain-events
+      DB_POOL_SIZE: 2
+      FAULTS: "on"
+    volumes:
+      - web-faults:/faults
+    depends_on:
+      web-migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  simulator:
+    build: ./web
+    command: ["uvicorn", "web.backend.simulator_server:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      SIMULATOR_DB_PATH: /data/simulator.sqlite3
+      SIMULATOR_MIN_DELAY_S: 2
+      SIMULATOR_MAX_DELAY_S: 5
+      PAYMENT_FAIL_RATE: ${WEB_PAYMENT_FAIL_RATE:-0.1}
+    volumes:
+      - web-simulator-data:/data
+    ports:
+      - "127.0.0.1:8084:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  cycle-consumer:
+    build: ./web
+    command: ["python", "-m", "web.backend.consumer"]
+    environment:
+      INSTANCE: cycle-consumer
+      DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
+      KAFKA_BOOTSTRAP: kafka:9092
+      DOMAIN_EVENTS_TOPIC: domain-events
+      SIMULATOR_URL: http://simulator:8000
+      SIMULATOR_TIMEOUT_S: 8
+      DB_POOL_SIZE: 2
+      FAULTS: "on"
+    volumes:
+      - web-faults:/faults
+    depends_on:
+      web-migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+      simulator:
+        condition: service_healthy
+    restart: unless-stopped
+
   kafka-ui:
     image: kafbat/kafka-ui:v1.5.0
     environment:
@@ -315,3 +377,4 @@ volumes:
   pgdata:
   data:
   faults:
+  web-simulator-data:

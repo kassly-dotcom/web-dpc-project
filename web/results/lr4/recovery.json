@@ -1,0 +1,44 @@
+{
+  "checked_at": "2026-12-21T01:21:32.849768+00:00",
+  "success_with_recovery": {
+    "operation_id": "4aab0faa-f16b-4c66-a36e-7f3ca744f51c",
+    "event_id": "99db47d9-7fb3-46c6-9bfc-c3f8d35019a6",
+    "state": "succeeded",
+    "operation_result": {
+      "outcome": "succeeded",
+      "started": true,
+      "effect_id": "1b627ca8-7096-42ac-a536-a0050914cbc1",
+      "payment_id": "5b1fed93-2df7-4c8a-b2f5-df0077b1d106",
+      "operation_id": "4aab0faa-f16b-4c66-a36e-7f3ca744f51c"
+    },
+    "external_effects": 1,
+    "notifications": 1,
+    "processed_messages": 1,
+    "cycle_started_events": 1,
+    "cycle_status": "running",
+    "machine_status": "running",
+    "floor_used_w": 2000,
+    "publisher_restarts": 1,
+    "consumer_restarts": 1
+  },
+  "payment_declined": {
+    "operation_id": "9a424caf-b5d6-46ab-9105-63a035bb2652",
+    "event_id": "1710d67a-5bae-4c42-a983-67ccb18c5c59",
+    "state": "failed",
+    "operation_result": {
+      "reason": "payment_declined",
+      "outcome": "declined",
+      "started": false,
+      "operation_id": "9a424caf-b5d6-46ab-9105-63a035bb2652"
+    },
+    "external_effects": 0,
+    "notifications": 1,
+    "processed_messages": 1,
+    "cycle_started_events": 0,
+    "cycle_status": "cancelled",
+    "machine_status": "available",
+    "floor_used_w": 0,
+    "publisher_restarts": 0,
+    "consumer_restarts": 0
+  }
+}
