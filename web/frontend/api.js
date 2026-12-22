@@ -170,6 +170,25 @@ export function createApi({
         me: async () =>
             (await request("GET", "/v1/me")).data,
 
+        // О5.1. Отримання одноразового WebSocket-квитка.
+        createWsTicket: async () => (await request("POST", "/v1/ws-tickets")).data,
+
+        // О5.3. Поточна межа стрічки сповіщень.
+        notificationHead: async () => (await request("GET", "/v1/me/notifications/head")).data,
+
+        // О5.3. Читання історії сповіщень.
+        async listNotifications(after = 0, until = null, limit = 100) {
+            const params = new URLSearchParams({
+                after: String(after), limit: String(limit),
+            });
+
+            if (until !== null) {
+                params.set("until", String(until));
+            }
+
+            return (await request("GET", `/v1/me/notifications?${params}`)).data;
+        },
+
         // О3.2, О3.4. Сервер перевіряє роль staff.
         listStaffCycles: async () =>
             (await request("GET", "/v1/staff/cycles")).data,

@@ -4,7 +4,7 @@
 openapi: 3.1.0
 info:
   title: Dormitory Laundry - Web API
-  version: 4.0.0
+  version: 5.0.0
   license:
     name: MIT
     identifier: MIT
@@ -63,6 +63,10 @@ tags:
     description: Машини поверху
   - name: cycles
     description: Цикли (бронювання й виконання)
+  - name: websocket
+    description: Авторизоване WebSocket-підключення (ЛР5)
+  - name: notifications
+    description: Стрічка сповіщень користувача (ЛР5)
 
 paths:
   /health:
@@ -601,6 +605,95 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /v1/ws-tickets:
+    post:
+      operationId: createWsTicket
+      summary: Отримання одноразового WebSocket-квитка
+      description: Квиток дійсний 30 секунд і використовується лише один раз.
+      tags: [websocket]
+      responses:
+        "200":
+          description: Одноразовий квиток створено
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WsTicket"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /v1/me/notifications/head:
+    get:
+      operationId: getNotificationHead
+      summary: Отримання поточної межі стрічки
+      tags: [notifications]
+      responses:
+        "200":
+          description: Остання позиція сповіщення користувача
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationHead"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /v1/me/notifications:
+    get:
+      operationId: listNotifications
+      summary: Читання історії сповіщень користувача
+      description: Сповіщення повертаються у порядку зростання позицій.
+      tags: [notifications]
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Остання застосована позиція (не включно).
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: until
+          in: query
+          required: false
+          description: Верхня межа читання (включно).
+          schema:
+            type: integer
+            minimum: 0
+        - name: limit
+          in: query
+          required: false
+          description: Розмір сторінки.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Сторінка історії сповіщень
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -685,6 +778,86 @@ components:
       example: eyJ0IjoiMjAyNi0xMS0xN1QxNzowMDowMFoiLCJpIjoiNDEifQ
 
   schemas:
+
+    WsTicket:
+      type: object
+      required: [ ticket, expires_in ]
+      properties:
+        ticket:
+          type: string
+          description: Одноразовий квиток для WebSocket-підключення.
+        expires_in:
+          type: integer
+          const: 30
+          description: Строк дії квитка в секундах.
+
+    NotificationHead:
+      type: object
+      required: [ head ]
+      properties:
+        head:
+          type: integer
+          minimum: 0
+
+    Notification:
+      type: object
+      required:
+        - type
+        - id
+        - position
+        - user_id
+        - event_id
+        - event_type
+        - operation_id
+        - payload
+        - created_at
+      properties:
+        type:
+          type: string
+          const: notification
+        id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        user_id:
+          type: string
+        event_id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+          enum:
+            - cycle.started
+            - cycle.start_failed
+            - cycle.finished
+        operation_id:
+          type: [ string, "null" ]
+          format: uuid
+        payload:
+          type: object
+          properties:
+            cycle_id:
+              type: string
+            machine_id:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+
+    NotificationPage:
+      type: object
+      required: [ items, next_after, has_more ]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        next_after:
+          type: integer
+          minimum: 0
+        has_more:
+          type: boolean
 
     Operation:
       type: object

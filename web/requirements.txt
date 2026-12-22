@@ -7,3 +7,4 @@ httpx
 PyJWT
 kafka-python
 confluent-kafka
+websockets
