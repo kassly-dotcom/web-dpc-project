@@ -1,5 +1,7 @@
 import os
 import threading
+import asyncio
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -9,8 +11,12 @@ from . import auth, db, idempotency, middleware, ratelimit, staff
 from .cycles import router as cycles_router
 from .operations import router as operations_router
 from .jsonlog import INSTANCE, log
+from .ws_tickets import router as ws_tickets_router
+from .ws import router as ws_router
+from .ws_consumer import consume_notifications
 from .machines import router as machines_router
 from .problems import install_problem_handlers
+from .notifications import router as notifications_router
 
 PURGE_EVERY_S = float(os.getenv("PURGE_EVERY_S", "60"))
 
@@ -33,9 +39,40 @@ def _purge_loop(stop: threading.Event) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     stop = threading.Event()
-    threading.Thread(target=_purge_loop, args=(stop,), daemon=True, name="purge").start()
-    yield
-    stop.set()
+
+    purge_thread = threading.Thread(
+        target=_purge_loop,
+        args=(stop,),
+        daemon=True,
+        name="purge",
+    )
+
+    purge_thread.start()
+
+    consumer_thread = None
+
+    if os.getenv("KAFKA_BOOTSTRAP"):
+        loop = asyncio.get_running_loop()
+
+        consumer_thread = threading.Thread(
+            target=consume_notifications,
+            args=(stop, loop),
+            daemon=True,
+            name="ws-consumer",
+        )
+
+        consumer_thread.start()
+
+    try:
+        yield
+
+    finally:
+        stop.set()
+
+        if consumer_thread is not None:
+            await asyncio.to_thread(
+                consumer_thread.join, 10
+            )
 
 
 app = FastAPI(
@@ -51,6 +88,9 @@ app.include_router(staff.router)
 app.include_router(machines_router)
 app.include_router(cycles_router)
 app.include_router(operations_router)
+app.include_router(ws_tickets_router)
+app.include_router(ws_router)
+app.include_router(notifications_router)
 
 # Клієнт О1.7 — окрема вебсторінка на іншому походженні (http://localhost:8083),
 # тому браузеру потрібен дозвіл CORS. Лише перелічені походження, без "*".
@@ -60,6 +100,7 @@ CORS_ORIGINS = [
     for o in os.getenv("CORS_ORIGINS", "http://localhost:8083,http://127.0.0.1:8083").split(",")
     if o.strip()
 ]
+app.state.ws_origins = set(CORS_ORIGINS)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,

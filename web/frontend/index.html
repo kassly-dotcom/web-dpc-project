@@ -15,7 +15,7 @@
 <body>
 <header>
     <h1>Пральня гуртожитку</h1>
-    <p class="muted">Бронювання пральних і сушильних машин · C27 · Web ЛР1–ЛР4</p>
+    <p class="muted">Бронювання пральних і сушильних машин · C27 · Web ЛР1–ЛР5</p>
 </header>
 
 <section class="card">
@@ -40,6 +40,19 @@
         <button id="health" type="button">Перевірити /health</button>
     </div>
     <p id="health-out" class="muted"></p>
+</section>
+
+<!-- О5.3, О5.4. Стрічка сповіщень користувача. -->
+<section class="card" id="notifications-card" hidden>
+    <h2>Мої сповіщення</h2>
+    <p id="ws-status" class="muted">
+        Не підключено
+    </p>
+    <p class="muted">
+        Остання отримана позиція:
+        <span id="notification-position">0</span>
+    </p>
+    <ul id="notification-list" class="notifications"></ul>
 </section>
 
 <section class="card">

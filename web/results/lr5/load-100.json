@@ -1,0 +1,48 @@
+{
+  "total_connections": 100,
+  "distribution": {
+    "app-a": 50,
+    "app-b": 50
+  },
+  "before_load": {
+    "app-a": {
+      "memory_usage": "68.5MiB / 15.41GiB",
+      "memory_mib": 68.5,
+      "cpu": "19.79%"
+    },
+    "app-b": {
+      "memory_usage": "70.61MiB / 15.41GiB",
+      "memory_mib": 70.61,
+      "cpu": "0.27%"
+    }
+  },
+  "under_load": {
+    "app-a": {
+      "memory_usage": "76.54MiB / 15.41GiB",
+      "memory_mib": 76.54,
+      "cpu": "24.87%"
+    },
+    "app-b": {
+      "memory_usage": "79.32MiB / 15.41GiB",
+      "memory_mib": 79.32,
+      "cpu": "7.51%"
+    }
+  },
+  "after_load": {
+    "app-a": {
+      "memory_usage": "75.56MiB / 15.41GiB",
+      "memory_mib": 75.56,
+      "cpu": "0.24%"
+    },
+    "app-b": {
+      "memory_usage": "78.85MiB / 15.41GiB",
+      "memory_mib": 78.85,
+      "cpu": "0.25%"
+    }
+  },
+  "memory_difference_mib": {
+    "app-a": 8.04,
+    "app-b": 8.71
+  },
+  "passed": true
+}

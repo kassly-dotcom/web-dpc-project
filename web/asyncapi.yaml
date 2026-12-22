@@ -1,14 +1,16 @@
 asyncapi: '3.0.0'
 
 info:
-  title: Dormitory Laundry Domain Events
-  version: '1.0.0'
+  title: Dormitory Laundry Domain Events and Notifications
+  version: '1.1.0'
   description: |
     C27. Пральня гуртожитку.
-    Асинхронний обмін подіями через Kafka.
-    Формат повідомлень — CloudEvents 1.0.
-    Ключ Kafka — ідентифікатор циклу.
-    Доставка at-least-once з дедуплікацією обробника.
+    Асинхронний обмін подіями через Kafka та WebSocket.
+    Події domain-events використовують CloudEvents 1.0.
+    Сповіщення notifications використовують JSON.
+    Ключ Kafka для domain-events - ідентифікатор циклу.
+    Ключ Kafka для notifications - ідентифікатор користувача.
+    Доставка at-least-once з дедуплікацією.
 
 defaultContentType: application/cloudevents+json
 
@@ -17,6 +19,10 @@ servers:
     host: kafka:9092
     protocol: kafka
     description: Брокер Kafka у Docker Compose.
+  websocket:
+    host: localhost:8080
+    protocol: ws
+    description: WebSocket через nginx.
 
 channels:
   domainEvents:
@@ -33,6 +39,50 @@ channels:
         $ref: '#/components/messages/CycleStarted'
       cycleFinished:
         $ref: '#/components/messages/CycleFinished'
+  notifications:
+    address: notifications
+    description: |
+      Сповіщення користувачів.
+      Кожен шлюз використовує незалежну групу споживачів.
+      Ключ Kafka — user_id.
+    servers:
+      - $ref: '#/servers/kafka'
+    messages:
+      notification:
+        $ref: '#/components/messages/Notification'
+
+  userWebSocket:
+    address: /v1/ws
+    description: |
+      Доставка сповіщень авторизованому користувачу.
+      Одноразовий квиток отримується через POST /v1/ws-tickets.
+      Після завершення сесії з'єднання закривається кодом 1008.
+      При переповненні буфера використовується код 1013.
+    servers:
+      - $ref: '#/servers/websocket'
+    bindings:
+      ws:
+        method: GET
+        query:
+          type: object
+          required: [ ticket ]
+          properties:
+            ticket:
+              type: string
+              description: Одноразовий квиток зі строком дії 30 с.
+        headers:
+          type: object
+          required: [ Origin ]
+          properties:
+            Origin:
+              type: string
+              description: Дозволене походження клієнта.
+        bindingVersion: '0.1.0'
+    messages:
+      connected:
+        $ref: '#/components/messages/WebSocketConnected'
+      notification:
+        $ref: '#/components/messages/Notification'
 
 operations:
   publishDomainEvents:
@@ -48,6 +98,30 @@ operations:
       $ref: '#/channels/domainEvents'
     messages:
       - $ref: '#/channels/domainEvents/messages/cycleStartRequested'
+  publishNotifications:
+    action: send
+    summary: Публікація збережених сповіщень у Kafka.
+    channel:
+      $ref: '#/channels/notifications'
+    messages:
+      - $ref: '#/channels/notifications/messages/notification'
+
+  consumeNotifications:
+    action: receive
+    summary: Отримання сповіщень кожним WebSocket-шлюзом.
+    channel:
+      $ref: '#/channels/notifications'
+    messages:
+      - $ref: '#/channels/notifications/messages/notification'
+
+  sendWebSocketMessages:
+    action: send
+    summary: Підтвердження підключення та доставка сповіщень користувачу.
+    channel:
+      $ref: '#/channels/userWebSocket'
+    messages:
+      - $ref: '#/channels/userWebSocket/messages/connected'
+      - $ref: '#/channels/userWebSocket/messages/notification'
 
 components:
   messages:
@@ -121,6 +195,28 @@ components:
               type:
                 const: cycle.finished
 
+    WebSocketConnected:
+      name: connected
+      title: Підтвердження WebSocket-підключення
+      contentType: application/json
+      payload:
+        type: object
+        required: [ type, instance ]
+        properties:
+          type:
+            type: string
+            const: connected
+          instance:
+            type: string
+            description: Ідентифікатор шлюзу.
+
+    Notification:
+      name: notification
+      title: Сповіщення користувача
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/NotificationPayload'
+
   schemas:
     CloudEvent:
       type: object
@@ -162,3 +258,47 @@ components:
           description: Ідентифікатор наскрізної траси.
         data:
           type: object
+
+    NotificationPayload:
+      type: object
+      required:
+        - type
+        - id
+        - position
+        - user_id
+        - event_type
+        - payload
+        - created_at
+      properties:
+        type:
+          type: string
+          const: notification
+        id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        user_id:
+          type: string
+        event_id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+          enum:
+            - cycle.started
+            - cycle.start_failed
+            - cycle.finished
+        operation_id:
+          type: [ string, "null" ]
+          format: uuid
+        payload:
+          type: object
+          properties:
+            cycle_id:
+              type: string
+            machine_id:
+              type: string
+        created_at:
+          type: string
+          format: date-time

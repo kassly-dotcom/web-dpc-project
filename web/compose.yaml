@@ -50,6 +50,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-30}
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
+      # О5.2. Kafka-канал сповіщень.
+      KAFKA_BOOTSTRAP: kafka:9092
+      NOTIFICATIONS_TOPIC: notifications
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8083,http://127.0.0.1:8083}
       # ЛР2. Параметри з типовими значеннями (README, ЛР2 і розд. 7 «Досліди»).
       BOOKING_MODE: ${BOOKING_MODE:-lock}               # Д2.2: lock | conditional

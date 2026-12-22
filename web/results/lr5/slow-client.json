@@ -1,0 +1,8 @@
+{
+  "buffer_limit": 100,
+  "max_observed": 100,
+  "overflow_detected": true,
+  "close_code": 1013,
+  "fast_client_unaffected": true,
+  "passed": true
+}
