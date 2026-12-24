@@ -1,0 +1,16 @@
+{
+  "algorithm": "least_conn",
+  "total_connections": 20,
+  "before_restart": {
+    "app-b": 10,
+    "app-a": 10
+  },
+  "restarted_gateway": "app-a",
+  "closed_connections": 10,
+  "preserved_connections": 10,
+  "after_reconnect": {
+    "app-b": 10,
+    "app-a": 10
+  },
+  "passed": true
+}

@@ -247,7 +247,11 @@ def process_event(event, external=None):
                 operation_id,
                 event_id,
                 notification_type,
-                json.dumps(result),
+                json.dumps({
+                    **result,
+                    "cycle_id": str(cycle.id),
+                    "machine_id": str(cycle.machine_id),
+                }),
             ),
         )
 

@@ -239,7 +239,7 @@ services:
       - "/scripts/topics.sh"
     environment:
       BOOTSTRAP: kafka:9092
-      TOPICS: "${EVENTS_TOPIC:-machine-telemetry}:${EVENTS_PARTITIONS:-1} domain-events:3"
+      TOPICS: "${EVENTS_TOPIC:-machine-telemetry}:${EVENTS_PARTITIONS:-1} domain-events:3 notifications:3"
     volumes:
       - "./configs/kafka:/scripts:ro"
     depends_on:
@@ -259,6 +259,22 @@ services:
       FAULTS: "on"
     volumes:
       - web-faults:/faults
+    depends_on:
+      web-migrate:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  notification-publisher:
+    build: ./web
+    command: [ "python", "-m", "web.backend.notification_publisher" ]
+    environment:
+      INSTANCE: notification-publisher
+      DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
+      KAFKA_BOOTSTRAP: kafka:9092
+      NOTIFICATIONS_TOPIC: notifications
+      DB_POOL_SIZE: 2
     depends_on:
       web-migrate:
         condition: service_completed_successfully

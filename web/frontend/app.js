@@ -6,6 +6,8 @@ import {
     UnknownResultError, newKey,
 } from "./api.js";
 
+import {createNotificationClient} from "./notifications.js";
+
 const $ = (id) => document.getElementById(id);
 const store = {
     get: (key, fallback) => localStorage.getItem(key) ?? fallback,
@@ -38,9 +40,84 @@ const badge = (status) => el("span", {className: `badge ${status}`}, STATUS[stat
 // О3.4. JWT зберігається лише в пам'яті клієнта.
 let accessToken = null;
 let loggedInUser = null;
+let notificationClient = null;
 
 function api() {
     return createApi({baseUrl: $("api").value.trim() || DEFAULT_API, token: accessToken,});
+}
+
+// О5.4. Відображення сповіщень користувача.
+function renderNotification(notification) {
+    const titles = {
+        "cycle.started": "Прання або сушіння розпочато",
+        "cycle.finished": "Цикл завершено",
+        "cycle.start_failed": "Не вдалося запустити цикл",
+    };
+    const payload = notification.payload ?? {};
+    const item = el(
+        "li",
+        {className: "notification"},
+
+        el(
+            "strong",
+            {},
+            `#${notification.position} · ${
+                titles[notification.event_type] ??
+                notification.event_type
+            }`,
+        ),
+
+        el(
+            "div",
+            {},
+            `Машина №${payload.machine_id ?? "—"} · ` +
+            `Цикл №${payload.cycle_id ?? "—"}`,
+        ),
+
+        el(
+            "div",
+            {className: "notification-time"},
+            fmtTime(notification.created_at),
+        ),
+    );
+
+    $("notification-list").prepend(item);
+    $("notification-position").textContent =
+        String(notification.position);
+}
+
+function stopNotifications() {
+    notificationClient?.stop();
+    notificationClient = null;
+
+    $("notifications-card").hidden = true;
+    $("notification-list").replaceChildren();
+    $("notification-position").textContent = "0";
+
+    $("ws-status").textContent = "Не підключено";
+    $("ws-status").className = "muted";
+}
+
+function startNotifications() {
+    stopNotifications();
+
+    $("notifications-card").hidden = false;
+
+    notificationClient = createNotificationClient({
+        api: api(),
+
+        baseUrl: $("api").value.trim() || DEFAULT_API,
+
+        onNotification: renderNotification,
+
+        onStatus: (message, connected) => {
+            $("ws-status").textContent = message;
+
+            $("ws-status").className = connected
+                ? "ws-connected"
+                : "ws-disconnected";
+        },
+    });
 }
 
 function updateAuthInfo() {
@@ -50,6 +127,9 @@ function updateAuthInfo() {
 }
 
 function clearSession() {
+    stopNotifications();
+
+    // Решта наявного коду залишається без змін.
     accessToken = null;
     loggedInUser = null;
     $("cycles").tBodies[0].replaceChildren();
@@ -376,6 +456,8 @@ $("login-form").onsubmit = (event) => {
     withButton(event.submitter, async () => {
         const form = new FormData(event.target);
 
+        stopNotifications();
+
         accessToken = null;
         loggedInUser = null;
         updateAuthInfo();
@@ -395,6 +477,8 @@ $("login-form").onsubmit = (event) => {
         }
 
         updateAuthInfo();
+        startNotifications();
+
         event.target.elements.password.value = "";
 
         showResult(el("div", {className: "ok"},

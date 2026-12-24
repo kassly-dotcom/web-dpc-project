@@ -64,3 +64,31 @@ th { font-size: .8rem; color: #4a5263; font-weight: 600; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: .5rem 0 0; }
 dt { color: #6b7385; }
 dd { margin: 0; font-family: ui-monospace, monospace; font-size: .9rem; }
+
+/* О5.4. Стрічка сповіщень. */
+.notifications {
+    list-style: none;
+    padding: 0;
+    margin: .75rem 0 0;
+}
+
+.notification {
+    background: #f6f7f9;
+    border-left: 4px solid #2459c4;
+    border-radius: 6px;
+    padding: .75rem;
+    margin-bottom: .5rem;
+}
+
+.notification-time {
+    font-size: .8rem;
+    color: #6b7385;
+}
+
+.ws-connected {
+    color: #17804a;
+}
+
+.ws-disconnected {
+    color: #a52a2a;
+}

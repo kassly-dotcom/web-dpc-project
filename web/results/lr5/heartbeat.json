@@ -1,0 +1,16 @@
+{
+  "ping_interval_s": 10,
+  "ping_timeout_s": 5,
+  "proxy_read_timeout_s": 60,
+  "healthy_connection": {
+    "instance": "app-b",
+    "duration_s": 67.09,
+    "passed": true
+  },
+  "unresponsive_connection": {
+    "duration_s": 15.0,
+    "detection_after_ping_s": 5.0,
+    "close_code": 1011,
+    "passed": true
+  }
+}

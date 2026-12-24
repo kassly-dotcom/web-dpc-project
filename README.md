@@ -150,10 +150,11 @@ Web переводить цикл у стан running.
 | web/nginx/nginx.conf | Балансувальник least_conn перед app-a і app-b (О1.6) |
 | web/Dockerfile | Образ Web-сервера для обох екземплярів (О1.6) |
 | web/compose.yaml | Запуск Web-частини: nginx, app-a, app-b, web-postgres, web-migrate |
-| web/migrations/ | Міграції Web (001-003 - ЛР1, 004-006 - ЛР2, 007-009 - ЛР3) |
+| web/asyncapi.yaml | Контракт асинхронного обміну через Kafka та WebSocket |
+| web/migrations/ | Міграції Web (001-015, ЛР1-ЛР5) |
 | web/tests/ | Тести Web |
-| web/tools/ | Сценарії стенда й досліди ЛР2: `lab2.py`, `plan_d27.py` |
-| web/results/ | Результати дослідів Web (JSON, плани запитів) |
+| web/tools/ | Сценарії перевірок та дослідів Web |
+| web/results/ | Результати дослідів Web (JSON, плани запитів, скриншоти) |
 | web/requirements.txt | Залежності Web |
 | compose.yaml | Конфігурація Docker Compose каркаса DPC |
 
@@ -267,7 +268,7 @@ python -m uvicorn web.backend.main:app --reload
 
 | Сутність | Призначення |
 |---|---|
-| `User` | Користувач із роллю `student` або `commandant` |
+| `User` | Користувач із роллю `user` (студент) або `staff` (комендант) |
 | `Floor` | Поверх з обмеженням електричної потужності |
 | `Machine` | Пральна або сушильна машина |
 | `Cycle` | Бронювання та виконання циклу |
@@ -430,14 +431,14 @@ docker compose -f web/compose.yaml -p laundry-web up -d
 Windows (PowerShell):
 
 ```powershell
-$env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@localhost:5434/laundry_web"
+$env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@127.0.0.1:5434/laundry_web"
 python -m pytest web/tests -q
 ```
 
 macOS / Linux:
 
 ```bash
-export TEST_DATABASE_URL="postgresql+psycopg://app:app@localhost:5434/laundry_web"
+export TEST_DATABASE_URL="postgresql+psycopg://app:app@127.0.0.1:5434/laundry_web"
 python -m pytest web/tests -q
 ```
 
@@ -481,7 +482,7 @@ docker compose -f web/compose.yaml -p laundry-web up -d
 ```
 
 ```powershell
-$env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@localhost:5434/laundry_web"
+$env:TEST_DATABASE_URL = "postgresql+psycopg://app:app@127.0.0.1:5434/laundry_web"
 python -m pytest web/tests -q
 ```
 
@@ -1207,7 +1208,7 @@ python -m http.server 8083 --directory web/frontend
 Серверні тести:
 
 ```bash
-TEST_DATABASE_URL="postgresql+psycopg://app:app@localhost:5434/laundry_web" \
+TEST_DATABASE_URL="postgresql+psycopg://app:app@127.0.0.1:5434/laundry_web" \
 python -m pytest web/tests -q --tb=short
 ```
 
@@ -1225,9 +1226,11 @@ node:24-alpine node --test web/frontend/tests/*.mjs
 Регресійні тести DPC-частини:
 
 ```bash
-TEST_DATABASE_URL="postgresql://app:app@localhost:5433/app" \
+TEST_DATABASE_URL="postgresql://app:app@127.0.0.1:5433/app" \
 PYTHONPATH=api python -m pytest api/tests -q --tb=short
 ```
+
+Для Windows див. команди запуску DPC-тестів у розділі 6.2, ЛР4.
 
 Результат: **86 passed**.
 
@@ -1241,7 +1244,217 @@ PYTHONPATH=api python -m pytest api/tests -q --tb=short
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| | | |
+| О5.1 | `web/backend/ws_tickets.py`, `web/backend/ws.py`, `web/migrations/012_ws_tickets.sql`, `web/nginx/nginx.conf` | `web/tools/lab5_auth.py` - PASS |
+| О5.2 | `web/backend/notification_publisher.py`, `web/backend/ws_consumer.py`, `web/backend/ws_connections.py`, `web/migrations/013_notification_outbox.sql` | `web/tools/lab5_delivery.py` - PASS |
+| О5.3 | `web/backend/notifications.py`, `web/frontend/notifications.js`, `web/migrations/014_notification_positions.sql` | `web/frontend/tests/notifications.test.mjs`, `web/tools/lab5_recovery.py` - PASS |
+| О5.4 | `web/frontend/app.js`, `web/frontend/api.js`, `web/frontend/index.html`, `web/frontend/style.css`, `web/frontend/notifications.js` | `web/tools/lab5_recovery.py`, `web/results/lr5/recovery.png` - PASS |
+| Д5.4 | `web/tools/lab5_load.py` | `web/results/lr5/load-100.json` - 100 активних з'єднань, вимірювання пам'яті. PASS |
+| Д5.5 | `web/Dockerfile`, `web/nginx/nginx.conf` | `web/tools/lab5_heartbeat.py`, `web/results/lr5/heartbeat.json` - PASS |
+| Д5.6 | `web/backend/ws_connections.py`, `web/backend/ws.py` | `web/tools/lab5_slow_client.py`, `web/results/lr5/slow-client.json` - PASS |
+| Д5.7 | `web/nginx/nginx.conf` | `web/tools/lab5_balancing.py`, `web/results/lr5/balancing.json` - PASS |
+
+##### О5.1. Авторизоване підключення
+
+- `POST /v1/ws-tickets` - отримання одноразового квитка зі строком дії 30 с.
+- `/v1/ws?ticket=...` - встановлення WebSocket-з'єднання.
+- Квитки зберігаються у PostgreSQL у вигляді хешів та використовуються одноразово.
+- Перед підключенням перевіряються квиток, `Origin` та стан JWT-сесії.
+- З'єднання прив'язане до користувача та ідентифікатора JWT-сесії (`jti`).
+- Після виходу JWT відкликається через `revoked_tokens`. Обидва шлюзи перевіряють стан сесії та закривають відповідні з'єднання кодом `1008`.
+
+Перевірка:
+
+```bash
+python web/tools/lab5_auth.py
+```
+
+Результат: `O5.1 tests: ALL PASSED`.
+
+##### О5.2. Доставка через два шлюзи
+
+Сповіщення зберігаються у PostgreSQL у межах транзакції предметної операції. Сервіс `notification-publisher` публікує їх у Kafka-топік `notifications`.
+
+Шлюзи використовують незалежні групи споживачів:
+
+- `app-a` - `laundry-notifications-app-a`;
+- `app-b` - `laundry-notifications-app-b`.
+
+Кожен шлюз надсилає сповіщення локальним WebSocket-з'єднанням відповідного користувача. Повторно отримане сповіщення не застосовується клієнтом удруге.
+
+Перевірка:
+
+```bash
+python web/tools/lab5_delivery.py
+```
+
+Підтверджено доставку двом клієнтам одного користувача через різні шлюзи, відсутність дублікатів та ізоляцію сповіщень користувачів.
+
+Результат: `O5.2 tests: ALL PASSED`.
+
+##### О5.3. Стрічка сповіщень і відновлення
+
+Реалізовано маршрути:
+
+- `GET /v1/me/notifications/head` - отримання поточної межі стрічки;
+- `GET /v1/me/notifications?after=&until=&limit=` - читання історії.
+
+Послідовні позиції сповіщень призначаються транзакційно в межах користувача за допомогою таблиці `notification_head`.
+
+Алгоритм відновлення:
+
+1. Встановлення WebSocket-підписки.
+2. Буферизація нових сповіщень.
+3. Читання межі та історії до неї.
+4. Застосування накопичених сповіщень без дублікатів.
+5. Після розриву - повторне підключення з новим квитком та дочитування історії від останньої застосованої позиції.
+
+Додатково історія перевіряється кожні 5 секунд для виявлення пропущених сповіщень.
+
+Перевірка:
+
+```bash
+node --test web/frontend/tests/notifications.test.mjs
+python web/tools/lab5_recovery.py
+```
+
+Перевірено буферизацію, дедуплікацію, порядок позицій, повторне підключення та відновлення пропущених сповіщень.
+
+##### О5.4. Клієнт сповіщень
+
+У Web-клієнті додано блок «Мої сповіщення», який відображає:
+
+- стан WebSocket-з'єднання;
+- останню застосовану позицію;
+- історію та нові сповіщення;
+- номер машини та циклу;
+- час створення сповіщення.
+
+Реалізовано автоматичне перепідключення та дочитування пропущених сповіщень. Міграція `015_notification_cycle_details.sql` доповнює раніше створені сповіщення номерами машин і циклів.
+
+Запуск клієнта:
+
+```bash
+python -m http.server 8083 --directory web/frontend
+```
+
+Перевірка:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python web/tools/lab5_recovery.py
+```
+
+Результат: `O5.3/O5.4: ALL CHECKS PASSED`.
+
+Свідчення: [recovery.png](web/results/lr5/recovery.png).
+
+##### Д5.4. Дослідження навантаження
+
+Встановлено 100 одночасних WebSocket-з'єднань.
+Споживання пам'яті контейнерів виміряно за допомогою `docker stats`.
+
+| Шлюз | З'єднання | До навантаження, MiB | Під навантаженням, MiB | Приріст, MiB |
+|---|---:|---:|---:|---:|
+| app-a | 50 | 68,50 | 76,54 | 8,04 |
+| app-b | 50 | 70,61 | 79,32 | 8,71 |
+| Разом | 100 | 139,11 | 155,86 | 16,75 |
+
+Усі 100 з'єднань залишилися активними.
+
+Перевірка:
+
+```bash
+python web/tools/lab5_load.py
+```
+
+Результат: [load-100.json](web/results/lr5/load-100.json).
+
+##### Д5.5. Контроль з'єднання
+
+Налаштування heartbeat Uvicorn:
+
+- `--ws-ping-interval 10`;
+- `--ws-ping-timeout 5`.
+
+Налаштування nginx:
+
+- `proxy_http_version 1.1`;
+- `proxy_set_header Upgrade $http_upgrade`;
+- `proxy_set_header Connection "upgrade"`;
+- `proxy_read_timeout 60s`;
+- `proxy_send_timeout 60s`.
+
+Інтервал heartbeat (10 с) менший за час очікування проксі (60 с).
+
+Під час експерименту справне з'єднання залишалося активним протягом 67,09 с. З'єднання клієнта, який не відповідав на PING, закрито через 5 с після надсилання PING із кодом 1011.
+
+Перевірка:
+
+```bash
+python web/tools/lab5_heartbeat.py
+```
+
+Результат: [heartbeat.json](web/results/lr5/heartbeat.json).
+
+### Д5.6. Повільний клієнт
+
+Для кожного WebSocket-з'єднання використовується обмежена черга `asyncio.Queue(maxsize=100)`.
+
+При переповненні черга вилучається з реєстру та очищується. З'єднання закривається кодом 1013 після завершення поточного надсилання.
+
+Контрольований тест з імітацією повільного клієнта підтвердив:
+
+- максимальний розмір буфера - 100 повідомлень;
+- виявлення переповнення;
+- закриття з'єднання кодом 1013;
+- продовження доставки сповіщень іншим клієнтам.
+
+Дочитування історії після повторного підключення перевірено інтеграційним тестом О5.3.
+
+Перевірка:
+
+```bash
+python -m web.tools.lab5_slow_client
+```
+
+Результат: [slow-client.json](web/results/lr5/slow-client.json).
+
+### Д5.7. Балансування з'єднань
+
+Для балансування WebSocket-з'єднань nginx використовує алгоритм `least_conn`.
+
+| Етап | app-a | app-b | Разом |
+|---|---:|---:|---:|
+| До перезапуску | 10 | 10 | 20 |
+| Після перезапуску app-a | 0 | 10 | 10 |
+| Після повторного підключення | 10 | 10 | 20 |
+
+Підтверджено, що наявні з'єднання не мігрують між шлюзами. Підключення до app-a були розірвані, а підключення до app-b залишилися активними.
+
+Після відновлення шлюзу клієнти встановили нові з'єднання.
+
+Перевірка:
+
+```bash
+python web/tools/lab5_balancing.py
+```
+
+Результат: [balancing.json](web/results/lr5/balancing.json).
+
+##### Підсумкове регресійне тестування
+
+| Компонент | Пройдено тестів | Помилки | Час виконання, с |
+|---|---:|---:|---:|
+| Web Backend | 113 | 0 | 16,84 |
+| Web Frontend | 27 | 0 | 2,28 |
+| DPC Backend | 92 | 0 | 6,76 |
+| **Разом** | **232** | **0** | **25,88** |
+
+Усі автоматизовані тести пройдено успішно.
+Контракти OpenAPI та AsyncAPI валідні.
+Перевірки О5.1-О5.4 та Д5.4-Д5.7 виконано успішно.
+Регресійних помилок після реалізації Web ЛР5 не виявлено.
 
 #### ЛР6. Зміна системи та поступове оновлення
 
@@ -1843,11 +2056,32 @@ AQE за використаних параметрів не забезпечив
 
 ##### Перевірка ЛР4
 
-Серверні тести:
+Серверні та регресійні тести DPC.
+
+**Linux / macOS (Bash):**
 
 ```bash
-TEST_DATABASE_URL="postgresql://app:app@localhost:5433/app" PYTHONPATH=api python -m pytest api/tests -q --tb=short
+TEST_DATABASE_URL="postgresql://app:app@127.0.0.1:5433/app" PYTHONPATH=api python -m pytest api/tests -q --tb=short
 ```
+
+**Windows (PowerShell, Python 3.14):**
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://app:app@127.0.0.1:5433/app"
+$env:PYTHONPATH = "api"
+$env:COMPUTE_START_METHOD = "spawn"
+
+python -c "import asyncio, pytest; asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy()); raise SystemExit(pytest.main(['api/tests', '-q', '--tb=short', '--durations=5']))"
+
+Remove-Item Env:TEST_DATABASE_URL
+Remove-Item Env:PYTHONPATH
+Remove-Item Env:COMPUTE_START_METHOD
+```
+
+У Windows використовується `spawn` замість `forkserver`,
+а для асинхронного підключення psycopg - `SelectorEventLoop`.
+Після тестування змінні середовища видаляються.
+У Python 3.14 можливі попередження про застарілий API.
 
 Результат: **92 passed**.
 
@@ -2127,6 +2361,10 @@ PYTHONPATH=api python -m pytest api/tests -q --tb=short
 | Допустиме запізнення (DPC О5.3) | `uv run tools/workload/lr5.py lateness` | `late`, 68 запізнілих подій: W = 10 с - відкинуто 24 (3,33 %), 13 вікон відрізняються; W = 90 с - 0 відкинутих, результат пізніше на ~79 с часу подій. [results/lr5/lateness/](results/lr5/lateness/) |
 | Відновлення потоку (DPC О5.4) | `uv run tools/workload/lr5.py recovery` | `after-write`: мікропакет 12 повторено й пропущено; `kill`: перезапуск з контрольної точки. Обидва - 20 вікон, по одному рядку, збіг із запуском без відмови. [results/lr5/recovery/](results/lr5/recovery/) |
 | Потік і пакет (DPC О5.5) | `uv run tools/workload/lr5.py batch` | `duplicates`: потік і `GET /v1/panel/batch` - ті самі 20 вікон і значення, 0 розбіжностей; пакет - 15,7 с роботи Spark. [results/lr5/batch/](results/lr5/batch/) |
+| Навантаження (Web Д5.4) | `python web/tools/lab5_load.py` | 100 активних з'єднань, приріст пам'яті 16,75 MiB. [Результат](web/results/lr5/load-100.json) |
+| Heartbeat (Web Д5.5) | `python web/tools/lab5_heartbeat.py` | Виявлення несправного з'єднання за 5 с. [Результат](web/results/lr5/heartbeat.json) |
+| Повільний клієнт (Web Д5.6) | `python -m web.tools.lab5_slow_client` | Буфер обмежено 100 повідомленнями, код закриття 1013. [Результат](web/results/lr5/slow-client.json) |
+| Балансування (Web Д5.7) | `python web/tools/lab5_balancing.py` | Розподіл 10/10, відновлено всі 20 з'єднань. [Результат](web/results/lr5/balancing.json) |
 
 Сценарії Web ЛР2 - [web/tools/lab2.py](web/tools/lab2.py), лише стандартна бібліотека Python.
 Умови: стенд із кореня (`docker compose up -d --build`), Windows 11, Rancher Desktop
@@ -2274,17 +2512,16 @@ docker compose exec app-a rm -f /faults/after_commit_before_response
 
 ## 9. Внесок учасників
 
-| Учасник | Реалізовані пункти й виконані досліди |
+| Учасник | Внесок у проєкт, реалізовані пункти й виконані досліди |
 |---|---|
-| Катерина Сорокіна | Підготовка проєкту, Web: LB1: О1.1, О1.2, ЛБ3, ; DPC: LB1: O1.1|
-| Єлизавета Щирова | Web О1.3, О1.5; Web ЛР2: О2.1-О2.4, Д2.1, Д2.2, Д2.4-Д2.7 і всі досліди ЛР2; DPC О1.3, О1.5 | - |
-| Марія Коростильова | Web О1.6, О1.7 (і Д1.2: клієнт на JavaScript); DPC О1.2, дослід «Заповнена черга»; DPC ЛР2: О2.1-О2.4, Д2.4, Д2.6 і всі досліди ЛР2; DPC ЛР5: О5.1-О5.5 і всі досліди ЛР5 | - |
+| Катерина Сорокіна | Організаційна робота, планування завдань та підготовка проєкту, Web: ЛР1: О1.1, О1.2, ЛР3: О3.1-О3.4, Д3.1, Д3.3, ЛР5: О5.1-О5.4, Д5.4-Д5.7; DPC: LB1: O1.1, ЛР3: О3.1-О3.4, Д3.3, Д3.4|
+| Єлизавета Щирова | Web О1.3, О1.5; Web ЛР2: О2.1-О2.4, Д2.1, Д2.2, Д2.4-Д2.7 і всі досліди ЛР2; DPC О1.3, О1.5 |
+| Марія Коростильова | Web О1.6, О1.7 (і Д1.2: клієнт на JavaScript); DPC О1.2, дослід «Заповнена черга»; DPC ЛР2: О2.1-О2.4, Д2.4, Д2.6 і всі досліди ЛР2; DPC ЛР5: О5.1-О5.5 і всі досліди ЛР5 |
 | Ангеліна Болібок | Web: Lb1: О1.4, Lb4: О4.1-О4.5, Д4.1-Д4.4 ; DPC: Lb1: O1.4, Lb4: О4.1–О4.5, Д4.1–Д4.4 |
 
 ### Використані бібліотеки
 
-Бібліотеки, їх призначення й місце застосування в реалізованому проєкті. Перелік
-файлів виданого комплекту тут не повторюється. Нижче – умовний приклад.
+Бібліотеки, їх призначення й місце застосування в реалізованому проєкті. Перелік файлів виданого комплекту тут не повторюється.
 Точні версії залежностей Web зазначені у `web/requirements.txt`, а залежності DPC зафіксовані у `api/uv.lock`.
 
 | Бібліотека | Для чого використана | Місце застосування |
@@ -2298,3 +2535,4 @@ docker compose exec app-a rm -f /faults/after_commit_before_response
 | Node.js (`node:test`) | Тести клієнта без браузера | `web/frontend/tests/` |
 | PyJWT | Створення та перевірка JWT-токенів для автентифікації | `web/backend/auth.py` |
 | PostgreSQL pgcrypto | Хешування та перевірка паролів користувачів | `web/migrations/007_auth.sql`, `web/backend/auth.py` |
+| Playwright | Автоматизована перевірка Web-клієнта та відновлення сповіщень | `web/tools/lab5_recovery.py` |
