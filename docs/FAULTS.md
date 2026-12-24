@@ -49,6 +49,7 @@ docker compose exec api rm -f /faults/after_effect_before_ack
 |---|---|---|---|
 | DPC | 3 | `after_effect_before_ack` | приймач записав ефект, задачу Ray ще не підтверджено |
 | Web | 2 | `after_commit_before_response` | бронювання зафіксовано, відповідь ще не надіслано (`web/backend/cycles.py`) |
+| DPC | 6 | `hold_before_permit` | координатор ухвалив рішення про дозвіл старту циклу й перевірив роль, дозвіл ще не записано (`coordinator/main.py`); не аварія, а затримка `HOLD_S` с - місце для паузи координатора (О6.3) |
 
 Інші відмови з методичок робить Docker, файл для них не потрібен:
 * сигнал завершення (`docker compose stop api`)
