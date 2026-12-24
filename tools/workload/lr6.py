@@ -28,6 +28,7 @@
 
 import argparse
 import json
+import re
 import statistics
 import subprocess
 import sys
@@ -150,11 +151,24 @@ class Lab:
         print(f"Результати: {out.relative_to(ROOT)}", flush=True)
 
     # --- О6.1 -----------------------------------------------------------------------------------
+    def finished_at(self, service: str) -> datetime | None:
+        """Час завершення контейнера за годинником Docker (State.FinishedAt)."""
+        ids = self.compose("ps", "-a", "-q", service).split()
+        if not ids:
+            return None
+        result = subprocess.run(["docker", "inspect", "-f", "{{.State.FinishedAt}}", ids[0]],
+                                capture_output=True, text=True)
+        text = result.stdout.strip()
+        if result.returncode != 0 or not text or text.startswith("0001"):
+            return None
+        return iso(re.sub(r"(\.\d{6})\d+", r"\1", text))
+
     def failover(self) -> bool:
         print("\nО6.1 - очікування: docker compose stop надсилає SIGTERM, координатор відкликає оренду, ключ "
               "зникає одразу, і другий координатор (watch) бере роль за частки секунди. docker compose kill "
               "завершує процес без відкликання: ключ зникає, лише коли мине оренда - від TTL мінус час від "
               f"останнього продовження до TTL ({self.args.ttl} с).", flush=True)
+        started = now(back_s=1)
         self.api_up("on")
         self.reset()
         runs = []
@@ -166,70 +180,82 @@ class Lab:
                 t0 = time.monotonic()
                 self.compose(mode, old)
                 t_cmd = time.monotonic() - t0
-                gone = self.wait("ключ ролі зник", lambda old=old: (
-                    self.coordinator().get("owner") != old and time.monotonic()), 30, 0.02)
                 # новий власник - той, хто створив ключ ролі наново (покоління більше за старе); якщо Docker
                 # встиг перезапустити зупинений координатор, роль може взяти й він
-                taken = self.wait("новий власник у etcd", lambda gen=gen: (
-                    (self.coordinator().get("generation") or 0) > gen and time.monotonic()), 30, 0.02)
                 state = self.wait("нове покоління зареєстровано", lambda gen=gen: (
                     (c := self.coordinator()).get("owner") and (c.get("generation") or 0) > gen
                     and (c.get("registered") or {}).get("generation") == c.get("generation") and c), 30, 0.02)
-                registered = time.monotonic()
+                t_seen = time.monotonic() - t0
                 new = state["owner"]
-                run = {"mode": mode, "run": i + 1, "old_owner": old, "old_generation": gen, "new_owner": new,
-                       "new_generation": state["generation"], "command_s": round(t_cmd, 3),
-                       "to_key_gone_s": round(gone - t0, 3), "to_new_owner_s": round(taken - t0, 3),
-                       "to_registered_s": round(registered - t0, 3)}
-                # той самий перехід за журналами координаторів (годинник Docker): від останнього запису
-                # старого власника (coordinator.stopped для stop) до реєстрації покоління новим
-                acquired = next((e for e in self.logs(new, since) if e.get("event") == "generation.registered"
+
+                # Основне вимірювання - за годинником Docker (журнали й стан контейнерів - один годинник):
+                # від зупинки старого власника до role.acquired і generation.registered нового. Зупинка: для
+                # stop - запис coordinator.stopped (оренду щойно відкликано), для kill - State.FinishedAt.
+                new_log = self.logs(new, since)
+                acquired = next((e for e in new_log if e.get("event") == "role.acquired"
                                  and e.get("generation") == state["generation"]), None)
+                registered = next((e for e in new_log if e.get("event") == "generation.registered"
+                                   and e.get("generation") == state["generation"]), None)
                 stopped = next((e for e in self.logs(old, since) if e.get("event") == "coordinator.stopped"), None)
-                if acquired and stopped:
-                    run["log_stopped_to_registered_s"] = round(
-                        (iso(acquired["time"]) - iso(stopped["time"])).total_seconds(), 3)
+                origin = iso(stopped["time"]) if mode == "stop" and stopped else self.finished_at(old)
+                run = {"mode": mode, "run": i + 1, "old_owner": old, "old_generation": gen, "new_owner": new,
+                       "new_generation": state["generation"], "origin": origin.isoformat() if origin else None,
+                       "command_s": round(t_cmd, 3), "from_command_seen_s": round(t_seen, 3)}
+                if origin and acquired and registered:
+                    run["to_acquired_s"] = round((iso(acquired["time"]) - origin).total_seconds(), 3)
+                    run["to_registered_s"] = round((iso(registered["time"]) - origin).total_seconds(), 3)
                 runs.append(run)
-                print(f"  {mode} #{i + 1}: {old} -> {new}, покоління {gen} -> {state['generation']}, "
-                      f"новий власник через {run['to_new_owner_s']} с, зареєстровано через "
-                      f"{run['to_registered_s']} с", flush=True)
+                print(f"  {mode} #{i + 1}: {old} -> {new}, покоління {gen} -> {state['generation']}; від зупинки "
+                      f"до ролі {run.get('to_acquired_s')} с, до реєстрації {run.get('to_registered_s')} с "
+                      f"(від виклику docker compose {mode} - {run['from_command_seen_s']} с)", flush=True)
                 self.compose("start", old)
                 time.sleep(1.5)
 
-        def stats(mode: str, field: str) -> dict[str, float]:
-            values = [r[field] for r in runs if r["mode"] == mode]
+        def stats(mode: str, field: str) -> dict[str, float] | None:
+            values = [r[field] for r in runs if r["mode"] == mode and field in r]
+            if not values:
+                return None
             return {"median": round(statistics.median(values), 3), "min": min(values), "max": max(values)}
 
-        table = {mode: {f: stats(mode, f) for f in ("to_new_owner_s", "to_registered_s")} for mode in ("stop", "kill")}
-        by_logs = [r["log_stopped_to_registered_s"] for r in runs if "log_stopped_to_registered_s" in r]
-        if by_logs:
-            table["stop"]["log_stopped_to_registered_s"] = {
-                "median": round(statistics.median(by_logs), 3), "min": min(by_logs), "max": max(by_logs)}
-        print("\n| Зупинка | Повторів | До нового власника в etcd, с (медіана / мін / макс) | "
-              "До реєстрації покоління, с (медіана / мін / макс) |\n|---|---|---|---|")
+        fields = ("to_acquired_s", "to_registered_s", "from_command_seen_s", "command_s")
+        table = {mode: {f: stats(mode, f) for f in fields} for mode in ("stop", "kill")}
+        fmt = lambda v: f"{v['median']} / {v['min']} / {v['max']}" if v else "-"  # noqa: E731
+        print("\n| Зупинка | Повторів | Від зупинки до ролі, с | Від зупинки до реєстрації покоління, с | "
+              "Від виклику команди до нового власника в API, с | Сама команда docker compose, с |\n"
+              "|---|---|---|---|---|---|")
         for mode in ("stop", "kill"):
-            a, b = table[mode]["to_new_owner_s"], table[mode]["to_registered_s"]
-            print(f"| {mode} | {self.args.repeats} | {a['median']} / {a['min']} / {a['max']} | "
-                  f"{b['median']} / {b['min']} / {b['max']} |")
-        if by_logs:
-            c = table["stop"]["log_stopped_to_registered_s"]
-            print(f"\nЗа журналами координаторів (stop): від coordinator.stopped старого власника до "
-                  f"generation.registered нового - {c['median']} / {c['min']} / {c['max']} с")
-        gens = [r["new_generation"] > r["old_generation"] for r in runs]
+            t = table[mode]
+            print(f"| {mode} | {self.args.repeats} | {fmt(t['to_acquired_s'])} | {fmt(t['to_registered_s'])} | "
+                  f"{fmt(t['from_command_seen_s'])} | {fmt(t['command_s'])} |")
+        print("(медіана / мін / макс)")
+
+        logs = {c: self.logs(c, started) for c in COORDINATORS}
+        lost = [e for c in COORDINATORS for e in logs[c] if e.get("event") == "role.lost"
+                and e.get("reason") in ("lease-expired", "keepalive-failed")]
+        measured = all("to_registered_s" in r for r in runs)
+        stop, kill = table["stop"]["to_acquired_s"], table["kill"]["to_acquired_s"]
         checks = {
+            "measured_every_run": measured,
             "role_moved_every_time": all(r["new_owner"] != r["old_owner"] for r in runs),
-            "kill_after_lease_expiry": table["kill"]["to_new_owner_s"]["min"] > table["stop"]["to_new_owner_s"]["min"],
-            "generation_grows": all(gens),
-            "stop_faster_than_ttl": table["stop"]["to_new_owner_s"]["max"] < self.args.ttl,
-            "kill_within_ttl_plus_1s": table["kill"]["to_new_owner_s"]["max"] <= self.args.ttl + 1,
+            "generation_grows": all(r["new_generation"] > r["old_generation"] for r in runs),
+            # stop не чекає на строк оренди: навіть найдовший перехід коротший за мінімальне очікування
+            # оренди після kill (TTL мінус інтервал продовження TTL/3)
+            "stop_without_lease_wait": bool(stop) and table["stop"]["to_registered_s"]["max"] < self.args.ttl * 2 / 3,
+            "kill_waits_for_lease_expiry": bool(stop and kill) and kill["min"] > stop["max"],
+            "kill_within_ttl_plus_1s": bool(kill) and kill["max"] <= self.args.ttl + 1,
         }
-        summary = {"experiment": "failover", "measured": "від виклику docker compose stop|kill старого власника "
-                   "(годинник цього сценарію) до того, як GET /v1/coordinator показав нового власника ключа ролі "
-                   "в etcd, і до того, як нове покоління зареєстровано на ресурсі", "lease_ttl_s": self.args.ttl,
-                   "measured_by_logs": "для stop - від coordinator.stopped старого власника до generation.registered "
-                   "нового за часом у журналах (обидва контейнери на одному годиннику Docker)",
-                   "poll_s": 0.02, "runs": runs, "stats": table, "checks": checks, "passed": all(checks.values())}
+        summary = {"experiment": "failover",
+                   "measured": "основне - за годинником Docker: від зупинки старого власника (stop - запис "
+                   "coordinator.stopped, тобто оренду вже відкликано; kill - State.FinishedAt контейнера) до "
+                   "role.acquired і generation.registered нового власника в його журналі; додатково - від виклику "
+                   "docker compose stop|kill (годинник сценарію) до того, як GET /v1/coordinator показав нове "
+                   "зареєстроване покоління (разом із часом самої команди Docker)",
+                   "lease_ttl_s": self.args.ttl, "poll_s": 0.02, "runs": runs, "stats": table,
+                   "unplanned_role_losses": lost, "checks": checks, "passed": all(checks.values())}
         self.save("failover", summary)
+        out = RESULTS / "failover"
+        for c, lines in logs.items():
+            (out / f"{c}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines))
         return summary["passed"]
 
     # --- О6.2, О6.3 -----------------------------------------------------------------------------

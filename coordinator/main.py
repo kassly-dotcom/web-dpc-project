@@ -155,15 +155,16 @@ class Role:
                 pass
 
     def wait_for_free_role(self) -> None:
-        """Чекати, поки ключ ролі зникне: watch з коротким тайм-аутом, щоб помітити й зупинку процесу."""
+        """Чекати, поки ключ ролі зникне. watch починається з ревізії після останньої зміни ключа, тож
+        видалення між get і watch не губиться; короткий тайм-аут - щоб помітити й зупинку процесу."""
         current = self.client.get(ROLE_KEY)
         if current is None:
             return
         try:
-            for event in self.client.watch(ROLE_KEY, timeout_s=1):
+            for event in self.client.watch(ROLE_KEY, timeout_s=1, start_revision=current["mod_revision"] + 1):
                 if event["type"] == "DELETE" or stop.is_set():
                     return
-        except OSError:  # тайм-аут читання потоку: ключ міг зникнути між get і watch - перевіримо знову
+        except OSError:  # тайм-аут читання потоку (подій не було) - перевіримо ключ знову
             return
 
 

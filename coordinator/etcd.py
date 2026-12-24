@@ -83,11 +83,18 @@ class Etcd:
     def delete(self, key: str) -> None:
         self.call("/v3/kv/deleterange", {"key": b64(key)})
 
-    def watch(self, key: str, timeout_s: float = 3600) -> Iterator[dict[str, Any]]:
-        """Yields events of the key: {"type": "PUT" | "DELETE", "value": ..., "create_revision": ...}."""
+    def watch(self, key: str, timeout_s: float = 3600, start_revision: int | None = None) -> Iterator[dict[str, Any]]:
+        """Yields events of the key: {"type": "PUT" | "DELETE", "value": ..., "create_revision": ...}.
+
+        start_revision - deliver events from this revision on, including ones that happened before the watch
+        was created (so a DELETE between get() and watch() is not missed).
+        """
+        create = {"key": b64(key)}
+        if start_revision is not None:
+            create["start_revision"] = str(start_revision)
         request = urllib.request.Request(
             self.url + "/v3/watch",
-            data=json.dumps({"create_request": {"key": b64(key)}}).encode(),
+            data=json.dumps({"create_request": create}).encode(),
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(request, timeout=timeout_s) as stream:
