@@ -1,0 +1,194 @@
+{
+  "experiment": "failover",
+  "measured": "основне - за годинником Docker: від зупинки старого власника (stop - запис coordinator.stopped, тобто оренду вже відкликано; kill - State.FinishedAt контейнера) до role.acquired і generation.registered нового власника в його журналі; додатково - від виклику docker compose stop|kill (годинник сценарію) до того, як GET /v1/coordinator показав нове зареєстроване покоління (разом із часом самої команди Docker)",
+  "lease_ttl_s": 5,
+  "poll_s": 0.02,
+  "runs": [
+    {
+      "mode": "stop",
+      "run": 1,
+      "old_owner": "coordinator-a",
+      "old_generation": 218,
+      "new_owner": "coordinator-b",
+      "new_generation": 220,
+      "origin": "2026-12-24T11:11:00.777000+00:00",
+      "command_s": 4.936,
+      "from_command_seen_s": 5.439,
+      "to_acquired_s": 0.098,
+      "to_registered_s": 0.619
+    },
+    {
+      "mode": "stop",
+      "run": 2,
+      "old_owner": "coordinator-b",
+      "old_generation": 220,
+      "new_owner": "coordinator-a",
+      "new_generation": 222,
+      "origin": "2026-12-24T11:11:10.634000+00:00",
+      "command_s": 2.18,
+      "from_command_seen_s": 3.082,
+      "to_acquired_s": 0.043,
+      "to_registered_s": 0.378
+    },
+    {
+      "mode": "stop",
+      "run": 3,
+      "old_owner": "coordinator-a",
+      "old_generation": 222,
+      "new_owner": "coordinator-b",
+      "new_generation": 224,
+      "origin": "2026-12-24T11:11:33.481000+00:00",
+      "command_s": 1.3,
+      "from_command_seen_s": 1.409,
+      "to_acquired_s": 0.037,
+      "to_registered_s": 0.105
+    },
+    {
+      "mode": "stop",
+      "run": 4,
+      "old_owner": "coordinator-b",
+      "old_generation": 224,
+      "new_owner": "coordinator-a",
+      "new_generation": 226,
+      "origin": "2026-12-24T11:11:40.376000+00:00",
+      "command_s": 1.629,
+      "from_command_seen_s": 1.778,
+      "to_acquired_s": 0.092,
+      "to_registered_s": 0.175
+    },
+    {
+      "mode": "stop",
+      "run": 5,
+      "old_owner": "coordinator-a",
+      "old_generation": 226,
+      "new_owner": "coordinator-b",
+      "new_generation": 228,
+      "origin": "2026-12-24T11:11:47.083000+00:00",
+      "command_s": 1.038,
+      "from_command_seen_s": 1.124,
+      "to_acquired_s": 0.02,
+      "to_registered_s": 0.099
+    },
+    {
+      "mode": "kill",
+      "run": 1,
+      "old_owner": "coordinator-b",
+      "old_generation": 228,
+      "new_owner": "coordinator-a",
+      "new_generation": 230,
+      "origin": "2026-12-24T11:11:56.601926+00:00",
+      "command_s": 0.889,
+      "from_command_seen_s": 4.319,
+      "to_acquired_s": 3.53,
+      "to_registered_s": 3.813
+    },
+    {
+      "mode": "kill",
+      "run": 2,
+      "old_owner": "coordinator-a",
+      "old_generation": 230,
+      "new_owner": "coordinator-b",
+      "new_generation": 232,
+      "origin": "2026-12-24T11:12:17.025699+00:00",
+      "command_s": 0.577,
+      "from_command_seen_s": 4.101,
+      "to_acquired_s": 3.638,
+      "to_registered_s": 3.751
+    },
+    {
+      "mode": "kill",
+      "run": 3,
+      "old_owner": "coordinator-b",
+      "old_generation": 232,
+      "new_owner": "coordinator-a",
+      "new_generation": 234,
+      "origin": "2026-12-24T11:12:26.384103+00:00",
+      "command_s": 0.555,
+      "from_command_seen_s": 5.118,
+      "to_acquired_s": 4.676,
+      "to_registered_s": 4.698
+    },
+    {
+      "mode": "kill",
+      "run": 4,
+      "old_owner": "coordinator-a",
+      "old_generation": 234,
+      "new_owner": "coordinator-b",
+      "new_generation": 236,
+      "origin": "2026-12-24T11:12:40.937207+00:00",
+      "command_s": 0.826,
+      "from_command_seen_s": 5.86,
+      "to_acquired_s": 5.191,
+      "to_registered_s": 5.293
+    },
+    {
+      "mode": "kill",
+      "run": 5,
+      "old_owner": "coordinator-b",
+      "old_generation": 236,
+      "new_owner": "coordinator-a",
+      "new_generation": 238,
+      "origin": "2026-12-24T11:12:59.148689+00:00",
+      "command_s": 0.728,
+      "from_command_seen_s": 5.065,
+      "to_acquired_s": 4.42,
+      "to_registered_s": 4.559
+    }
+  ],
+  "stats": {
+    "stop": {
+      "to_acquired_s": {
+        "median": 0.043,
+        "min": 0.02,
+        "max": 0.098
+      },
+      "to_registered_s": {
+        "median": 0.175,
+        "min": 0.099,
+        "max": 0.619
+      },
+      "from_command_seen_s": {
+        "median": 1.778,
+        "min": 1.124,
+        "max": 5.439
+      },
+      "command_s": {
+        "median": 1.629,
+        "min": 1.038,
+        "max": 4.936
+      }
+    },
+    "kill": {
+      "to_acquired_s": {
+        "median": 4.42,
+        "min": 3.53,
+        "max": 5.191
+      },
+      "to_registered_s": {
+        "median": 4.559,
+        "min": 3.751,
+        "max": 5.293
+      },
+      "from_command_seen_s": {
+        "median": 5.065,
+        "min": 4.101,
+        "max": 5.86
+      },
+      "command_s": {
+        "median": 0.728,
+        "min": 0.555,
+        "max": 0.889
+      }
+    }
+  },
+  "unplanned_role_losses": [],
+  "checks": {
+    "measured_every_run": true,
+    "role_moved_every_time": true,
+    "generation_grows": true,
+    "stop_without_lease_wait": true,
+    "kill_waits_for_lease_expiry": true,
+    "kill_within_ttl_plus_1s": true
+  },
+  "passed": true
+}

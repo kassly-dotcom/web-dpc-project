@@ -38,6 +38,8 @@ tags:
     description: Пакетні звіти Spark (ЛР4)
   - name: panel
     description: Потокова панель machine-telemetry і пакетний розрахунок тих самих вікон (ЛР5)
+  - name: coordination
+    description: Координована роль «балансувальник потужності поверху», покоління й історія (ЛР6)
 
 paths:
   /health:
@@ -588,6 +590,318 @@ paths:
         "503":
           description: Запускач Spark недоступний
 
+  /v1/coordinator:
+    get:
+      operationId: getCoordinator
+      summary: Власник ролі й покоління (О6.1)
+      description: |
+        Роль картки C27 - балансувальник потужності поверху; ключ ролі в etcd - /roles/floor-balancer,
+        значення - ім'я координатора (coordinator-a або coordinator-b), ключ живе, поки живе оренда
+        власника (TTL 5 с). Покоління - create_revision ключа ролі (ревізія etcd). registered - покоління,
+        зареєстроване на ресурсі; дозволи приймаються лише з ним.
+      tags: [coordination]
+      responses:
+        "200":
+          description: Власник і покоління
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [role, owner, generation, registered, fencing]
+                properties:
+                  role:
+                    type: string
+                  key:
+                    type: string
+                  owner:
+                    type: [string, "null"]
+                  generation:
+                    type: [integer, "null"]
+                  lease:
+                    type: [string, "null"]
+                  lease_ttl_s:
+                    type: [integer, "null"]
+                  registered:
+                    oneOf:
+                      - type: object
+                        properties:
+                          generation:
+                            type: integer
+                          owner:
+                            type: string
+                          registered_at:
+                            type: string
+                      - type: "null"
+                  fencing:
+                    type: boolean
+              examples:
+                owner:
+                  value:
+                    role: floor-balancer
+                    key: /roles/floor-balancer
+                    owner: coordinator-a
+                    generation: 2
+                    lease: "7587899784838010120"
+                    lease_ttl_s: 4
+                    registered:
+                      generation: 2
+                      owner: coordinator-a
+                      registered_at: "2026-12-24T07:10:03.273Z"
+                    fencing: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/coordinator/generations:
+    post:
+      operationId: registerGeneration
+      summary: Новий власник реєструє своє покоління на ресурсі (О6.2)
+      description: |
+        Приймається лише покоління, більше за зареєстроване. Повтор того самого покоління тим самим
+        власником - 200. Реєстрація й дозволи впорядковані блокуванням рядка ролі.
+      tags: [coordination]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Generation"
+            examples:
+              normal:
+                value:
+                  owner: coordinator-b
+                  generation: 4
+      responses:
+        "201":
+          description: Покоління зареєстровано
+          content:
+            application/json:
+              schema:
+                type: object
+        "200":
+          description: Те саме покоління вже зареєстровано цим власником
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Покоління не новіше за зареєстроване (stale-generation)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /v1/permits:
+    post:
+      operationId: grantPermit
+      summary: Дозвіл старту циклу - захищений запис ролі (О6.2)
+      description: |
+        Ресурс перевіряє покоління в одній транзакції з дозволом і записом історії: приймається лише
+        поточне зареєстроване покоління; застаріле (stale-generation), ще не зареєстроване
+        (unregistered-generation) або відсутнє (no-registered-generation) - 409. Ліміт поверху ресурс
+        тут не перевіряє: рішення про потужність ухвалює балансувальник. FENCING=off (лише на тестових
+        даних) вимикає перевірку покоління.
+      tags: [coordination]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermitWrite"
+            examples:
+              normal:
+                value:
+                  cycle_id: 203
+                  owner: coordinator-b
+                  generation: 4
+      responses:
+        "201":
+          description: Дозвіл прийнято
+          content:
+            application/json:
+              schema:
+                type: object
+        "200":
+          description: Повтор того самого дозволу тим самим власником і поколінням
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: |
+            Покоління застаріле, не зареєстроване, або цикл уже має дозвіл. Тіло, крім полів Problem,
+            містить current_generation (зареєстроване покоління) і seq (рядок історії з цією відмовою).
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                stale:
+                  value:
+                    type: https://example.edu/problems/stale-generation
+                    title: Start permit rejected
+                    status: 409
+                    detail: generation 2, registered 4
+                    instance: /v1/permits
+
+  /v1/permit-requests:
+    post:
+      operationId: addPermitRequest
+      summary: Цикл чекає на дозвіл старту (машину заброньовано й оплачено)
+      tags: [coordination]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermitRequest"
+            examples:
+              normal:
+                value:
+                  cycle_id: 201
+                  machine_id: 11
+                  floor_id: 2
+                  power_w: 2000
+                  slot_start: "2026-12-24T08:00:00Z"
+      responses:
+        "201":
+          description: Цикл додано до черги балансувальника
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Цей цикл уже чекає
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    get:
+      operationId: listPermitRequests
+      summary: Цикли в порядку початку слоту й бюджет поверхів
+      tags: [coordination]
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [waiting, permitted, all]
+            default: waiting
+      responses:
+        "200":
+          description: Цикли й поверхи (ліміт, уже дозволено, вільно)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requests, floors]
+                properties:
+                  requests:
+                    type: array
+                    items:
+                      type: object
+                  floors:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PermitFloor"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/history:
+    get:
+      operationId: getHistory
+      summary: Історія операцій ресурсу (О6.3)
+      description: Реєстрації поколінь і спроби дозволів, прийняті й відхилені, у порядку seq.
+      tags: [coordination]
+      parameters:
+        - name: after
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 1000
+      responses:
+        "200":
+          description: Історія
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [role, operations]
+                properties:
+                  role:
+                    type: string
+                  operations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HistoryEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/history/check:
+    get:
+      operationId: checkHistory
+      summary: Перевірка історії - інваріант і записи старого покоління (О6.3)
+      description: |
+        ok = true, якщо сума дозволів кожного поверху не перевищує його ліміту і немає прийнятих
+        дозволів старого покоління після реєстрації нового.
+      tags: [coordination]
+      responses:
+        "200":
+          description: Результат перевірки
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, invariant_ok, stale_accepted, floors]
+                properties:
+                  ok:
+                    type: boolean
+                  invariant_ok:
+                    type: boolean
+                  fencing:
+                    type: boolean
+                  stale_accepted:
+                    type: array
+                    items:
+                      type: object
+                  floors_over_limit:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PermitFloor"
+                  operations:
+                    type: integer
+                  accepted_permits:
+                    type: integer
+                  rejected_permits:
+                    type: integer
+                  generations:
+                    type: array
+                    items:
+                      type: integer
+                  floors:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PermitFloor"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
 components:
   securitySchemes:
     apiToken:
@@ -1041,6 +1355,90 @@ components:
         replayed_batches:
           type: integer
           description: Повтори вже записаних мікропакетів після відновлення
+    Generation:
+      type: object
+      required: [owner, generation]
+      properties:
+        owner:
+          type: string
+        generation:
+          type: integer
+          minimum: 1
+          description: create_revision ключа ролі в etcd
+    PermitWrite:
+      type: object
+      required: [cycle_id, owner, generation]
+      properties:
+        cycle_id:
+          type: integer
+          minimum: 1
+        owner:
+          type: string
+        generation:
+          type: integer
+          minimum: 1
+    PermitRequest:
+      type: object
+      required: [cycle_id, machine_id, floor_id, power_w, slot_start]
+      properties:
+        cycle_id:
+          type: integer
+          minimum: 1
+        machine_id:
+          type: integer
+          minimum: 1
+        floor_id:
+          type: integer
+          minimum: 1
+        power_w:
+          type: integer
+          minimum: 1
+        slot_start:
+          type: string
+          format: date-time
+    PermitFloor:
+      type: object
+      required: [floor_id, limit_w, permitted_w, free_w, invariant_ok]
+      properties:
+        floor_id:
+          type: integer
+        limit_w:
+          type: integer
+        permitted_w:
+          type: integer
+        free_w:
+          type: integer
+        invariant_ok:
+          type: boolean
+    HistoryEntry:
+      type: object
+      required: [seq, at, op, owner, generation, accepted, fencing]
+      properties:
+        seq:
+          type: integer
+        at:
+          type: string
+        op:
+          type: string
+          enum: [register, permit]
+        owner:
+          type: string
+        generation:
+          type: integer
+        current_generation:
+          type: [integer, "null"]
+        cycle_id:
+          type: [integer, "null"]
+        floor_id:
+          type: [integer, "null"]
+        power_w:
+          type: [integer, "null"]
+        accepted:
+          type: boolean
+        reason:
+          type: [string, "null"]
+        fencing:
+          type: boolean
     Problem:
       type: object
       description: Problem Details (RFC 9457)

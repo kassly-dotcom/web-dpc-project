@@ -1,0 +1,36 @@
+{"time": "2026-12-24T10:29:52.724+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:53.312+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:53.859+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:54.399+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:54.967+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:55.480+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:56.034+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:56.558+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:57.242+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:57.793+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:58.332+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:29:59.078+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-24T10:29:59.682+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-24T10:30:00.266+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-24T10:30:00.899+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-24T10:30:01.437+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-24T10:30:02.004+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:02.546+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:03.138+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:03.663+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:04.173+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:04.678+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:05.215+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:05.739+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:06.257+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:06.826+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:07.392+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:07.966+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:08.510+00:00", "instance": "coordinator-b", "event": "resource.unreachable", "error": "<urlopen error [Errno 111] Connection refused>"}
+{"time": "2026-12-24T10:30:14.157+00:00", "instance": "coordinator-b", "event": "role.lost", "generation": 128, "reason": "shutdown"}
+{"time": "2026-12-24T10:30:14.199+00:00", "instance": "coordinator-b", "event": "coordinator.stopped"}
+{"time": "2026-12-24T10:30:39.853+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T10:30:48.629+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 132, "lease": "7587899785133453551", "waited_s": 8.775}
+{"time": "2026-12-24T10:30:48.747+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 132, "previous": 130}
+{"time": "2026-12-24T10:30:48.977+00:00", "instance": "coordinator-b", "event": "permit.decided", "generation": 132, "cycle_id": 403, "floor_id": 4, "power_w": 2000, "free_w": 2000}
+{"time": "2026-12-24T10:30:49.253+00:00", "instance": "coordinator-b", "event": "permit.granted", "generation": 132, "cycle_id": 403, "seq": 67, "repeated": false}

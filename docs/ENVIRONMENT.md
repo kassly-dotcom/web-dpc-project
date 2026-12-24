@@ -57,6 +57,7 @@ docker compose run --rm stream rm -rf /data/checkpoints/stream && docker compose
 | Kafka, тема (topic) `EVENTS_TOPIC`, заготовка `stream.py` | `uv run tools/jsonl_to_kafka.py late.jsonl gate-events --key gate_id` |
 | одна партиція | `EVENTS_PARTITIONS=1` у `.env`, повторне створення теми описане в розділі «Kafka» |
 | ЛР5 картки C27: генератор `machine-telemetry`, потокова задача, досліди | `python3 tools/generator/telemetry.py --scenario late --out late.jsonl`; `uv run tools/workload/lr5.py base` (тема `machine-telemetry` з однією партицією - типово, `EVENTS_PARTITIONS=1`) |
+| ЛР6 картки C27: координатори, роль `/roles/floor-balancer`, досліди | `python3 tools/workload/lr6.py all` (лише стандартна бібліотека; перезапускає координатори й api з `FENCING=off` для тестового поверху 4) |
 | контрольна точка (checkpoint) у томі `data` | `docker compose kill stream && docker compose up -d stream` |
 | etcd, координатори, спостереження за роллю | `python tools/etcd_watch.py /roles/assigner`; `docker compose pause coordinator-a` |
 | режим без перевірки покоління | `FENCING=off` у `.env` |

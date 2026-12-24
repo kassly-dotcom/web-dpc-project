@@ -1,0 +1,7 @@
+{"time": "2026-12-24T10:29:05.957+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T10:29:08.224+00:00", "instance": "coordinator-b", "event": "coordinator.stopped"}
+{"time": "2026-12-24T10:29:32.856+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T10:29:40.636+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 128, "lease": "7587899785133453391", "waited_s": 7.777}
+{"time": "2026-12-24T10:29:40.698+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 128, "previous": 126}
+{"time": "2026-12-24T10:29:40.743+00:00", "instance": "coordinator-b", "event": "permit.decided", "generation": 128, "cycle_id": 203, "floor_id": 2, "power_w": 2000, "free_w": 2000}
+{"time": "2026-12-24T10:29:41.297+00:00", "instance": "coordinator-b", "event": "permit.granted", "generation": 128, "cycle_id": 203, "seq": 62, "repeated": false}
