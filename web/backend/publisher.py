@@ -3,12 +3,12 @@
 import json
 import logging
 import os
-import time
 from datetime import datetime, timezone
 
 from confluent_kafka import Producer
 
 from .db import engine
+from .drain import stop_on_signal
 from .event_format import to_cloudevent
 from .jsonlog import log as trace_log
 from .faults import fault
@@ -142,7 +142,10 @@ def main():
 
     log.info("Publisher started: topic=%s broker=%s", topic, bootstrap)
 
-    while True:
+    # О6.3. Розпочата порція завершується, нова після сигналу не береться.
+    stop = stop_on_signal()
+
+    while not stop.is_set():
         try:
             count = publish_batch(
                 producer,
@@ -154,11 +157,13 @@ def main():
             if count:
                 log.info("Published %s events", count)
             else:
-                time.sleep(poll_interval)
+                stop.wait(poll_interval)
 
         except Exception:
             log.exception("Publisher iteration failed; events remain retryable")
-            time.sleep(poll_interval)
+            stop.wait(poll_interval)
+
+    trace_log("shutdown.done")
 
 
 if __name__ == "__main__":

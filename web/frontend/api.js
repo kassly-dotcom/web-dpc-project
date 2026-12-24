@@ -68,7 +68,7 @@ const parseRetryAfter = (value) => {
 export const newKey = () => globalThis.crypto.randomUUID();
 
 const CYCLE_FIELDS = [
-    "id", "machine_id", "program", "duration_min", "status", "version",
+    "id", "machine_id", "program", "duration_min", "power_w", "status", "version",
     "price_kopecks", "currency", "created_at", "expires_at", "started_at", "finished_at",
 ];
 const MACHINE_FIELDS = ["id", "floor_id", "kind", "power_w", "status"];
@@ -79,9 +79,17 @@ const pick = (fields) => (obj) => Object.fromEntries(fields.map((f) => [f, obj?.
 export const pickCycle = pick(CYCLE_FIELDS);
 export const pickMachine = pick(MACHINE_FIELDS);
 
-/** Програма за типом машини (навчальні параметри О1.4) і програми на вибір (Д2.4). */
+/** Програма за типом машини для кнопки «Забронювати». */
 export const PROGRAM_FOR_KIND = {washer: "standard_wash", dryer: "standard_dry"};
-export const PROGRAMS_FOR_KIND = {washer: ["standard_wash", "quick_wash"], dryer: ["standard_dry", "quick_dry"]};
+
+/** О6.2. Програми попередньої версії сервера: вона не має маршруту GET /v1/programs. */
+export const BASIC_PROGRAMS = [
+    {id: "standard_wash", kind: "washer", duration_min: 60, price_kopecks: 5000, currency: "UAH", power_w: null},
+    {id: "quick_wash", kind: "washer", duration_min: 30, price_kopecks: 3000, currency: "UAH", power_w: null},
+    {id: "standard_dry", kind: "dryer", duration_min: 45, price_kopecks: 4000, currency: "UAH", power_w: null},
+    {id: "quick_dry", kind: "dryer", duration_min: 25, price_kopecks: 2500, currency: "UAH", power_w: null},
+];
+const PROGRAM_FIELDS = ["id", "kind", "duration_min", "price_kopecks", "currency", "power_w"];
 
 export function createApi({
     baseUrl = DEFAULT_API, token = null, fetchImpl = globalThis.fetch,
@@ -198,6 +206,17 @@ export function createApi({
         async listMachines() {
             const reply = await request("GET", "/v1/machines");
             return (reply.data.items ?? []).map(pickMachine);
+        },
+
+        /** О6.1. Програми, які зараз приймає сервер: нові з'являються, коли ввімкнено прапорець. */
+        async listPrograms() {
+            try {
+                const reply = await request("GET", "/v1/programs");
+                return (reply.data.items ?? []).map(pick(PROGRAM_FIELDS));
+            } catch (error) {
+                if (error instanceof Problem && error.status === 404) return BASIC_PROGRAMS;
+                throw error;
+            }
         },
 
         /** Бронювання (О1.4) з ключем ідемпотентності й повторами (О2.4). Ключ можна передати,

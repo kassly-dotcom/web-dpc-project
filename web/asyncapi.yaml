@@ -2,7 +2,7 @@ asyncapi: '3.0.0'
 
 info:
   title: Dormitory Laundry Domain Events and Notifications
-  version: '1.1.0'
+  version: '1.2.0'
   description: |
     C27. Пральня гуртожитку.
     Асинхронний обмін подіями через Kafka та WebSocket.
@@ -11,6 +11,8 @@ info:
     Ключ Kafka для domain-events - ідентифікатор циклу.
     Ключ Kafka для notifications - ідентифікатор користувача.
     Доставка at-least-once з дедуплікацією.
+    Версія схеми data - поле schema_version (ЛР6): немає поля - 1, програми з власною
+    потужністю - 2. Обробник приймає обидві; невідома версія потрапляє в карантин.
 
 defaultContentType: application/cloudevents+json
 
@@ -58,6 +60,8 @@ channels:
       Одноразовий квиток отримується через POST /v1/ws-tickets.
       Після завершення сесії з'єднання закривається кодом 1008.
       При переповненні буфера використовується код 1013.
+      Перед зупинкою шлюзу з'єднання поступово закриваються кодом 1012: клієнт підключається
+      знову після випадкової паузи й дочитує історію від останньої позиції.
     servers:
       - $ref: '#/servers/websocket'
     bindings:
@@ -158,6 +162,8 @@ components:
                   - floor_id
                   - power_w
                 properties:
+                  schema_version:
+                    $ref: '#/components/schemas/SchemaVersion'
                   operation_id:
                     type: string
                     format: uuid
@@ -172,6 +178,7 @@ components:
                   power_w:
                     type: integer
                     minimum: 1
+                    description: Версія 1 - потужність машини, версія 2 - потужність за програмою.
 
     CycleStarted:
       name: cycle.started
@@ -218,6 +225,12 @@ components:
         $ref: '#/components/schemas/NotificationPayload'
 
   schemas:
+    SchemaVersion:
+      type: integer
+      enum: [ 1, 2 ]
+      default: 1
+      description: Версія схеми data; повідомлення версії 1 цього поля не мають.
+
     CloudEvent:
       type: object
       required:

@@ -1,0 +1,27 @@
+# Окремий стенд дослідів ЛР6 (web/tools/lab6.py): інший проєкт Compose, інші порти, власна база.
+# Робочий стенд і його дані не змінюються. Версія кожного сервісу задається образом:
+#   laundry-web:lab5 - попередня (коміт 87bb196), laundry-web:lab6 - нова.
+
+services:
+  web-postgres:
+    ports: !override ["127.0.0.1:5446:5432"]
+  app-a:
+    image: ${LAB6_APP_A:-laundry-web:lab6}
+    ports: ["127.0.0.1:18001:8000"]   # лише для досліду О6.3: звернення повз nginx
+  app-b:
+    image: ${LAB6_APP_B:-laundry-web:lab6}
+  app-canary:
+    image: ${LAB6_CANARY:-laundry-web:lab6}
+    environment:
+      DB_STATEMENT_TIMEOUT_MS: ${LAB6_CANARY_STATEMENT_MS:-3000}   # Д6.2: навмисно зіпсована версія
+  flags:
+    image: laundry-web:lab6
+  simulator:
+    image: laundry-web:lab6
+    ports: !override ["127.0.0.1:18084:8000"]
+  cycle-consumer:
+    image: ${LAB6_WORKERS:-laundry-web:lab6}
+  outbox-publisher:
+    image: ${LAB6_WORKERS:-laundry-web:lab6}
+  notification-publisher:
+    image: ${LAB6_WORKERS:-laundry-web:lab6}

@@ -4,7 +4,7 @@
 openapi: 3.1.0
 info:
   title: Dormitory Laundry - Web API
-  version: 5.0.0
+  version: 6.0.0
   license:
     name: MIT
     identifier: MIT
@@ -45,6 +45,11 @@ info:
     автентифікованого користувача, а `POST /v1/auth/logout` відкликає токен.
     Ролі: `user`, `staff`. Клієнт зберігає токен у пам'яті JavaScript.
     CORS дозволяє лише Origin зі списку `CORS_ORIGINS` і обробляє OPTIONS.
+
+    **Версії (ЛР6).** Зміни 6.0.0 лише додають: `program` у бронюванні став необов'язковим, у
+    циклі з'явилося поле `power_w`, додано `GET /v1/programs` і `GET /ready`, нові програми. Запити
+    клієнта версії 5.0.0 приймаються без змін. Програми з власною потужністю (`eco_wash`,
+    `delicate_wash`, `eco_dry`) відкриває прапорець; поки його вимкнено, вони дають 422.
 servers:
   - url: http://localhost:8080
     description: Web через nginx (Docker)
@@ -92,6 +97,43 @@ paths:
                     status: ok
                     instance: app-a
 
+  /ready:
+    get:
+      operationId: getReady
+      summary: Готовність екземпляра приймати запити (ЛР6)
+      description: |
+        200 - база відповідає, процес не завершується. 503 - база недоступна або процес отримав
+        SIGTERM: нові запити слід надсилати іншому екземпляру. `/health` у цей час лишається 200.
+      tags: [service]
+      security: []
+      responses:
+        "200":
+          description: Екземпляр готовий
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+              example:
+                status: ready
+                instance: app-a
+        "503":
+          description: Екземпляр не готовий
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+              example:
+                status: not_ready
+                reason: draining
+                instance: app-a
 
   /v1/auth/login:
     post:
@@ -220,6 +262,25 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /v1/programs:
+    get:
+      operationId: listPrograms
+      summary: Програми, які зараз можна обрати (ЛР6)
+      description: Нові програми з'являються у списку лише за ввімкненого прапорця `program_power`.
+      tags: [cycles]
+      responses:
+        "200":
+          description: Список програм
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/XRequestId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/cycles:
     post:
       operationId: createCycle
@@ -256,6 +317,10 @@ paths:
                 value:
                   machine_id: "2"
                   program: standard_dry
+              withoutProgram:
+                summary: Без вибору програми - попередні параметри циклу (ЛР6)
+                value:
+                  machine_id: "1"
       responses:
         "201":
           description: Бронювання створено й зафіксовано
@@ -913,6 +978,19 @@ components:
           type: string
           description: Назва екземпляра (app-a / app-b)
 
+    Readiness:
+      type: object
+      required: [status, instance]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        reason:
+          type: string
+          enum: [draining, database_unavailable]
+        instance:
+          type: string
+
     MachineKind:
       type: string
       enum: [washer, dryer]
@@ -949,13 +1027,47 @@ components:
 
     Program:
       type: string
-      enum: [standard_wash, quick_wash, standard_dry, quick_dry]
+      enum: [standard_wash, quick_wash, standard_dry, quick_dry, eco_wash, delicate_wash, eco_dry]
       description: |
-        Програма циклу (навчальні припущення; потужність - потужність машини, 2000 Вт):
+        Програма циклу (навчальні припущення). Перші чотири споживають потужність машини, решта
+        (ЛР6) - власну, але не більшу за потужність машини:
         `standard_wash` - пральна, 60 хв, 5000 коп.;
         `quick_wash` - пральна, 30 хв, 3000 коп.;
         `standard_dry` - сушильна, 45 хв, 4000 коп.;
-        `quick_dry` - сушильна, 25 хв, 2500 коп.
+        `quick_dry` - сушильна, 25 хв, 2500 коп.;
+        `eco_wash` - пральна, 90 хв, 4000 коп., 1200 Вт;
+        `delicate_wash` - пральна, 40 хв, 4500 коп., 1500 Вт;
+        `eco_dry` - сушильна, 70 хв, 3000 коп., 1000 Вт.
+
+    ProgramList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, kind, duration_min, price_kopecks, currency, power_w, default]
+            properties:
+              id:
+                $ref: "#/components/schemas/Program"
+              kind:
+                $ref: "#/components/schemas/MachineKind"
+              duration_min:
+                type: integer
+                minimum: 1
+              price_kopecks:
+                type: integer
+                minimum: 1
+              currency:
+                type: string
+                const: UAH
+              power_w:
+                type: [integer, "null"]
+                description: Власна потужність програми, Вт; `null` - потужність машини
+              default:
+                type: boolean
+                description: Чи береться програма, коли запит її не містить
 
     CycleStatus:
       type: string
@@ -964,14 +1076,19 @@ components:
     CycleCreate:
       type: object
       additionalProperties: false
-      required: [machine_id, program]
+      required: [machine_id]
       properties:
         machine_id:
           type: string
           minLength: 1
           maxLength: 64
         program:
-          $ref: "#/components/schemas/Program"
+          description: |
+            Необов'язкова (ЛР6). Без неї цикл отримує попередні параметри: `standard_wash` для
+            пральної машини, `standard_dry` для сушильної.
+          oneOf:
+            - $ref: "#/components/schemas/Program"
+            - type: "null"
 
     CyclePatch:
       type: object
@@ -1006,6 +1123,10 @@ components:
         duration_min:
           type: integer
           minimum: 1
+        power_w:
+          type: integer
+          minimum: 1
+          description: Потужність циклу за програмою, Вт (ЛР6; попередня версія поля не повертає)
         status:
           $ref: "#/components/schemas/CycleStatus"
         version:

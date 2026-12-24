@@ -22,13 +22,15 @@ services:
     volumes:
       - web-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d laundry_web"]
+      # -h: під час першої ініціалізації бази тимчасовий сервер слухає лише сокет, а не TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d laundry_web"]
       interval: 2s
       retries: 30
 
   web-migrate:
     image: postgres:17.11
-    command: ["sh", "/migrate/migrate.sh"]
+    # О6.1. 018 - скорочення: застосовується окремо, коли попередньої версії вже немає (README, ЛР6).
+    command: ["sh", "/migrate/migrate.sh", "--to", "${WEB_MIGRATE_TO:-017}"]
     environment:
       DATABASE_URL: postgresql://app:app@web-postgres:5432/laundry_web
       MIGRATIONS_DIR: /migrations
@@ -64,6 +66,10 @@ services:
       REQUEST_BUDGET_S: ${REQUEST_BUDGET_S:-12}
       IDEMPOTENCY_TTL_H: ${IDEMPOTENCY_TTL_H:-24}       # О2.2: строк гарантії ключа
       FAULTS: "on"                                      # О2.3: керовані відмови (docs/FAULTS.md)
+      # ЛР6. Сервіс прапорців (Д6.3) і строки коректного завершення (О6.3).
+      FLAGS_URL: http://flags:8000
+      DRAIN_DELAY_S: ${DRAIN_DELAY_S:-5}
+      SHUTDOWN_TIMEOUT_S: ${SHUTDOWN_TIMEOUT_S:-15}
     volumes:
       - web-faults:/faults
     depends_on:
@@ -74,6 +80,8 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+    # О6.3. Більше за DRAIN_DELAY_S + SHUTDOWN_TIMEOUT_S + 10 с на фонові потоки, інакше SIGKILL.
+    stop_grace_period: 35s
     restart: unless-stopped
 
   app-b:
@@ -82,10 +90,31 @@ services:
       <<: *app-env
       INSTANCE: app-b
 
+  # Д6.2. Екземпляр нової версії для частини трафіку; у звичайному запуску його немає.
+  app-canary:
+    <<: *app
+    profiles: ["canary"]
+    environment:
+      <<: *app-env
+      INSTANCE: app-canary
+
+  # Д6.3. Сервіс прапорців. Порт назовні не відкрито; без нього app-a і app-b працюють далі.
+  flags:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uvicorn", "web.backend.flags_server:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    volumes:
+      - web-flags:/data
+    restart: unless-stopped
+
   nginx:
     image: nginx:1.29-alpine
+    # Файл маршрутизації копіюється всередину, щоб Д6.2 міг змінити його й зробити nginx -s reload.
+    command: ["sh", "-c", "cp /routing/stable.conf /etc/nginx/routing.conf && exec nginx -g 'daemon off;'"]
     volumes:
       - "./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"
+      - "./nginx/routing:/routing:ro"
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:80"
     depends_on:
@@ -99,4 +128,5 @@ services:
 
 volumes:
   web-pgdata:
+  web-flags:    # Д6.3: значення прапорців
   web-faults:   # О2.3: прапорці /faults/<місце>, спільні для app-a і app-b

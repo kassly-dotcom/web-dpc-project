@@ -2,6 +2,10 @@
 
 from datetime import datetime, timezone
 
+# О6.2. Версія схеми data. 1 (поля немає) - ЛР4-ЛР5; 2 - цикл може мати потужність за програмою.
+# Версію пише той, хто створює подію, у data: публікатор іншої версії передасть її без змін.
+SCHEMA_VERSION = 2
+
 
 def to_cloudevent(row, payload, occurred_at):
     if isinstance(occurred_at, datetime):
@@ -27,11 +31,20 @@ def to_cloudevent(row, payload, occurred_at):
     return event
 
 
+def check_schema_version(payload):
+    """Невідома (новіша) схема - помилка: після спроб подія потрапить у карантин (Д4.4) і
+    чекатиме на новий обробник, а не буде мовчки оброблена неправильно."""
+    version = payload.get("schema_version", 1) if isinstance(payload, dict) else 1
+    if version not in (1, SCHEMA_VERSION):
+        raise ValueError(f"Unsupported event schema version: {version}")
+
+
 def normalize_event(event):
     """Перетворення CloudEvents у внутрішній формат обробника."""
 
     # Сумісність із повідомленнями попередньої версії.
     if "specversion" not in event:
+        check_schema_version(event.get("payload"))
         return event
 
     if event["specversion"] != "1.0":
@@ -41,6 +54,7 @@ def normalize_event(event):
         raise ValueError("Invalid CloudEvents data")
 
     payload = dict(event["data"])
+    check_schema_version(payload)
 
     if event.get("requestid"):
         payload.setdefault("request_id", event["requestid"])

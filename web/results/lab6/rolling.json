@@ -1,0 +1,130 @@
+{
+  "at": "2026-12-24T12:28:35+00:00",
+  "old": "laundry-web:lab5 (87bb196)",
+  "new": "laundry-web:lab6",
+  "load": {
+    "seconds": 155.6,
+    "requests": 9739,
+    "technical_errors": 2,
+    "error_percent": 0.021,
+    "errors": {
+      "3 app-a -> N+1: PATCH cycles 502 None": 1,
+      "4 app-b -> N+1: POST cycles 502 None": 1
+    },
+    "domain_refusals": {
+      "409 machine_busy": 538
+    },
+    "by_phase": {
+      "before": {
+        "requests": 527,
+        "errors": 0
+      },
+      "1 expand 016-017": {
+        "requests": 538,
+        "errors": 0
+      },
+      "between": {
+        "requests": 1300,
+        "errors": 0
+      },
+      "2 workers": {
+        "requests": 4500,
+        "errors": 0
+      },
+      "3 app-a -> N+1": {
+        "requests": 570,
+        "errors": 1
+      },
+      "4 app-b -> N+1": {
+        "requests": 683,
+        "errors": 1
+      },
+      "5 app-a restart N+1": {
+        "requests": 829,
+        "errors": 0
+      },
+      "6 backfill": {
+        "requests": 451,
+        "errors": 0
+      },
+      "after": {
+        "requests": 341,
+        "errors": 0
+      }
+    },
+    "p50_ms": 95.1,
+    "p95_ms": 235.9,
+    "max_ms": 1051.9
+  },
+  "timeline": [
+    {
+      "step": "1 expand 016-017",
+      "at_s": 5.0,
+      "took_s": 5.4,
+      "result": [
+        "applied  016_program_power_expand.sql",
+        "applied  017_program_power_validate.sql"
+      ]
+    },
+    {
+      "step": "2 workers",
+      "at_s": 13.4,
+      "took_s": 44.6,
+      "result": "laundry-web:lab6"
+    },
+    {
+      "step": "3 app-a -> N+1",
+      "at_s": 61.0,
+      "took_s": 10.0,
+      "result": {
+        "stop_s": 3.0
+      }
+    },
+    {
+      "step": "4 app-b -> N+1",
+      "at_s": 74.0,
+      "took_s": 11.6,
+      "result": {
+        "stop_s": 1.9
+      }
+    },
+    {
+      "step": "5 app-a restart N+1",
+      "at_s": 88.6,
+      "took_s": 12.7,
+      "result": {
+        "stop_s": 7.5
+      }
+    },
+    {
+      "step": "6 backfill",
+      "at_s": 104.3,
+      "took_s": 6.6,
+      "result": {
+        "time": "2026-12-24T12:27:50.018Z",
+        "instance": "app-b",
+        "event": "backfill.done",
+        "filled": 21194,
+        "batches": 22,
+        "missing": 0
+      }
+    }
+  ],
+  "operations": 21,
+  "notifications": {
+    "clients": 8,
+    "received": 21,
+    "closes": {
+      "1012": 20
+    },
+    "reconnect_max_s": 2.6
+  },
+  "checks": {
+    "технічних помилок не більше 0,5 %": true,
+    "усі сповіщення отримано по порядку, без пропусків і дублів": true,
+    "кожна операція завершилась успішно": true,
+    "по одному зовнішньому ефекту на операцію": true,
+    "після дозаповнення немає порожніх рядків": true,
+    "used_w поверхів збігається з активними циклами": true
+  }
+}

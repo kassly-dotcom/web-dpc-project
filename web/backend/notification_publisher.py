@@ -2,11 +2,11 @@
 
 import json
 import os
-import time
 
 from confluent_kafka import Producer
 
 from . import db
+from .drain import stop_on_signal
 from .jsonlog import log
 
 
@@ -105,7 +105,10 @@ def main():
 
     log("notification_publisher.ready", topic=topic)
 
-    while True:
+    # О6.3. Розпочата порція завершується, нова після сигналу не береться.
+    stop = stop_on_signal()
+
+    while not stop.is_set():
         try:
             count = publish_batch(producer, topic)
 
@@ -116,14 +119,16 @@ def main():
                     topic=topic,
                 )
             else:
-                time.sleep(1)
+                stop.wait(1)
 
         except Exception as exc:
             log(
                 "notification_publisher.error",
                 error=str(exc),
             )
-            time.sleep(2)
+            stop.wait(2)
+
+    log("shutdown.done")
 
 
 if __name__ == "__main__":

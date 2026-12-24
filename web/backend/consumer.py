@@ -2,12 +2,12 @@
 
 import json
 import os
-import time
 
 from confluent_kafka import Consumer, TopicPartition
 
 from . import db
 from .completion import finish_due_cycles
+from .drain import stop_on_signal
 from .faults import fault
 from .jsonlog import log
 from .outbox import add_event
@@ -118,7 +118,8 @@ def process_event(event, external=None):
             """
             SELECT c.id, c.user_id, c.machine_id,
                    c.status, c.start_pending,
-                   m.floor_id, m.power_w
+                   m.floor_id,
+                   coalesce(c.program_power_w, m.power_w) AS power_w
             FROM cycle c
             JOIN machine m ON m.id = c.machine_id
             WHERE c.id = %s
@@ -266,7 +267,17 @@ def process_event(event, external=None):
     return state
 
 
+class Stopping(Exception):
+    """О6.3. Завершення між спробами: повідомлення лишається непідтвердженим."""
+
+
 def main():
+    stop = stop_on_signal()
+
+    def pause(seconds):
+        if stop.wait(seconds):
+            raise Stopping
+
     consumer = Consumer({
         "bootstrap.servers": os.getenv(
             "KAFKA_BOOTSTRAP", "kafka:9092"
@@ -282,7 +293,8 @@ def main():
     log("consumer.ready", topic=TOPIC)
 
     try:
-        while True:
+        # О6.3. Після сигналу нових повідомлень не беремо, поточне доводимо до кінця.
+        while not stop.is_set():
             try:
                 completed = finish_due_cycles()
                 if completed:
@@ -301,7 +313,7 @@ def main():
 
             try:
                 from .quarantine import handle_message
-                handle_message(message, process_event)
+                handle_message(message, process_event, sleep=pause)
 
                 # ACK після фіксації ефекту або збереження в карантині.
                 offsets = consumer.commit(
@@ -312,6 +324,10 @@ def main():
                 if offsets and any(p.error for p in offsets):
                     raise RuntimeError("Kafka offset commit failed")
 
+            except Stopping:
+                log("consumer.left_unacknowledged", offset=message.offset())
+                break
+
             except Exception as exc:
                 log(
                     "consumer.retry",
@@ -321,7 +337,7 @@ def main():
 
                 # Повідомлення не підтверджено.
                 # Повторюємо його після паузи.
-                time.sleep(2)
+                stop.wait(2)
 
                 consumer.seek(
                     TopicPartition(
@@ -333,6 +349,7 @@ def main():
 
     finally:
         consumer.close()
+        log("shutdown.done")
 
 
 if __name__ == "__main__":

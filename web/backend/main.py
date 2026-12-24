@@ -6,8 +6,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
-from . import auth, db, idempotency, middleware, ratelimit, staff
+from . import auth, db, drain, flags, idempotency, middleware, ratelimit, staff
 from .cycles import router as cycles_router
 from .operations import router as operations_router
 from .jsonlog import INSTANCE, log
@@ -16,6 +18,7 @@ from .ws import router as ws_router
 from .ws_consumer import consume_notifications
 from .machines import router as machines_router
 from .problems import install_problem_handlers
+from .programs import router as programs_router
 from .notifications import router as notifications_router
 
 PURGE_EVERY_S = float(os.getenv("PURGE_EVERY_S", "60"))
@@ -49,6 +52,9 @@ async def lifespan(_app: FastAPI):
 
     purge_thread.start()
 
+    if flags.FLAGS_URL:
+        threading.Thread(target=flags.poll, args=(stop,), daemon=True, name="flags").start()
+
     consumer_thread = None
 
     if os.getenv("KAFKA_BOOTSTRAP"):
@@ -74,10 +80,12 @@ async def lifespan(_app: FastAPI):
                 consumer_thread.join, 10
             )
 
+        db.engine.dispose()
+
 
 app = FastAPI(
     title="Dormitory Laundry API",
-    version="0.2.0",
+    version="6.0.0",
     lifespan=lifespan,
 )
 
@@ -86,6 +94,7 @@ app.include_router(auth.router)
 app.add_api_route("/v1/me", auth.me, methods=["GET"], tags=["auth"])
 app.include_router(staff.router)
 app.include_router(machines_router)
+app.include_router(programs_router)
 app.include_router(cycles_router)
 app.include_router(operations_router)
 app.include_router(ws_tickets_router)
@@ -124,3 +133,20 @@ def root():
 def health():
     """О1.6. Живучість процесу: без звернення до бази, лише назва екземпляра."""
     return {"status": "ok", "instance": INSTANCE}
+
+
+@app.get("/ready")
+def ready():
+    """О6.3. Готовність приймати запити: процес не завершується і база відповідає. На відміну від
+    /health, відмова тут означає «не надсилай сюди роботу», а не «процес завис»."""
+    if drain.draining():
+        reason = "draining"
+    else:
+        try:
+            with db.engine.connect() as conn:
+                conn.exec_driver_sql("SELECT 1")
+            return {"status": "ready", "instance": INSTANCE}
+        except SQLAlchemyError:
+            reason = "database_unavailable"
+    return JSONResponse({"status": "not_ready", "reason": reason, "instance": INSTANCE},
+                        status_code=503, headers={"Retry-After": "1"})

@@ -13,15 +13,19 @@
 ЛР2: О2.2 ключ ідемпотентності в тій самій транзакції (idempotency.py), О2.3 керована відмова
 after_commit_before_response, Д2.2 другий спосіб (умовна вставка), Д2.4 PATCH з If-Match,
 Д2.5 скасування й повторне скасування, Д2.1 ліміт частоти (ratelimit.py).
+
+ЛР6: програми з власною потужністю (programs.py) і колонка program_power_w. Рядки попередньої
+версії мають у ній NULL, для них діє потужність машини.
 """
 
 import os
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from psycopg.errors import UniqueViolation
 from sqlalchemy import Connection
 from sqlalchemy.exc import DataError, IntegrityError
 
@@ -34,14 +38,24 @@ from .idempotency import Stored
 from .problems import PROBLEM_MEDIA_TYPE, ProblemError, problem_body
 from .ratelimit import limit_writes
 from .outbox import add_event
+from .programs import DEFAULT_PROGRAM, PROGRAMS, Program, cycle_power, require_available
 
 router = APIRouter(prefix="/v1/cycles", tags=["cycles"])
 
 MAX_LIMIT = 50
 DEFAULT_LIMIT = 20
 
-_COLUMNS = """id, machine_id, program, duration_min, status, version, price_kopecks,
-              created_at, expires_at, started_at, finished_at, start_pending"""
+
+def _columns(table: str = "cycle") -> str:
+    """Стовпці циклу. power_w: за програмою, а для рядка попередньої версії (NULL) - машини."""
+    names = ("id", "machine_id", "program", "duration_min", "status", "version", "price_kopecks",
+             "created_at", "expires_at", "started_at", "finished_at", "start_pending")
+    power = (f"coalesce({table}.program_power_w, "
+             f"(SELECT nominal.power_w FROM machine AS nominal WHERE nominal.id = {table}.machine_id)) AS power_w")
+    return ", ".join([f"{table}.{name}" for name in names] + [power])
+
+
+_COLUMNS = _columns()
 
 FIRST_PAGE_SQL = f"""
     SELECT {_COLUMNS}
@@ -74,6 +88,7 @@ def _cycle_json(row) -> dict:
         "machine_id": str(row.machine_id),
         "program": row.program,
         "duration_min": row.duration_min,
+        "power_w": row.power_w,
         "status": row.status,
         "version": row.version,
         "price_kopecks": row.price_kopecks,
@@ -130,16 +145,6 @@ def list_cycles(
     return {"items": [_cycle_json(r) for r in page], "next_cursor": next_cursor}
 
 
-# О1.4. Навчальні параметри програм (модель О1.1, розд. 9.3); quick_* додано в ЛР2 (Д2.4),
-# щоб програму заброньованого циклу було на що змінити.
-PROGRAMS = {
-    "standard_wash": {"kind": "washer", "duration_min": 60, "price_kopecks": 5000},
-    "quick_wash": {"kind": "washer", "duration_min": 30, "price_kopecks": 3000},
-    "standard_dry": {"kind": "dryer", "duration_min": 45, "price_kopecks": 4000},
-    "quick_dry": {"kind": "dryer", "duration_min": 25, "price_kopecks": 2500},
-}
-Program = Literal["standard_wash", "quick_wash", "standard_dry", "quick_dry"]
-
 # Д2.2. Два способи зберегти інваріант «машина в одному циклі» (порівняння - README, розд. 7):
 #   lock        - блокування рядка машини SELECT ... FOR UPDATE (типовий, з ЛР1);
 #   conditional - атомарний умовний запис: INSERT ... ON CONFLICT DO NOTHING на унікальному
@@ -149,12 +154,13 @@ CREATE_OPERATION = "create_cycle"
 
 
 class CycleCreate(BaseModel):
-    """Тіло POST /v1/cycles за контрактом: зайві поля заборонено (422)."""
+    """Тіло POST /v1/cycles за контрактом: зайві поля заборонено (422). Без program - попередні
+    параметри циклу для цього типу машини (О6.1, сумісність із клієнтом без вибору програми)."""
 
     model_config = ConfigDict(extra="forbid")
 
     machine_id: str = Field(min_length=1, max_length=64)
-    program: Program
+    program: Program | None = None
 
 
 class CyclePatch(BaseModel):
@@ -186,7 +192,7 @@ def _machine_refusal(machine, body: CycleCreate, request_id: str | None) -> Stor
     if machine.status == "out_of_service":
         return _problem(409, "machine_out_of_service", "Machine is out of service",
                         f"Machine {body.machine_id} is out of service", request_id)
-    if machine.kind != PROGRAMS[body.program]["kind"]:
+    if body.program is not None and machine.kind != PROGRAMS[body.program]["kind"]:
         return _problem(409, "program_machine_mismatch", "Program does not match machine",
                         f"Program {body.program} cannot be used with {machine.kind}", request_id)
     return None
@@ -194,9 +200,9 @@ def _machine_refusal(machine, body: CycleCreate, request_id: str | None) -> Stor
 
 INSERT_CYCLE = f"""
     INSERT INTO cycle (user_id, machine_id, program, duration_min, status, version,
-                       price_kopecks, created_at, expires_at)
+                       price_kopecks, program_power_w, created_at, expires_at)
     VALUES (%(user_id)s::bigint, %(machine_id)s, %(program)s, %(duration_min)s, 'held', 1,
-            %(price_kopecks)s, now(), now() + interval '10 minutes')
+            %(price_kopecks)s, %(power_w)s, now(), now() + interval '10 minutes')
     {{conflict}}
     RETURNING {_COLUMNS}
 """
@@ -207,17 +213,19 @@ EXPIRE_HELD = """
 """
 
 
-def _insert_params(user_id: str, machine_id: int, body: CycleCreate) -> dict:
-    program = PROGRAMS[body.program]
-    return {"user_id": user_id, "machine_id": machine_id, "program": body.program,
-            "duration_min": program["duration_min"], "price_kopecks": program["price_kopecks"]}
+def _insert_params(user_id: str, machine, body: CycleCreate) -> dict:
+    name = body.program or DEFAULT_PROGRAM[machine.kind]
+    program = PROGRAMS[name]
+    return {"user_id": user_id, "machine_id": machine.id, "program": name,
+            "duration_min": program["duration_min"], "price_kopecks": program["price_kopecks"],
+            "power_w": cycle_power(name, machine.power_w)}
 
 
 def _book_with_lock(conn: Connection, user_id: str, body: CycleCreate, request_id: str | None) -> Stored:
     """Спосіб 1 (О1.4/О2.1): блокування рядка машини. Другий запит на ту саму машину чекає
     на FOR UPDATE до кінця першої транзакції і вже бачить її цикл."""
     machine = conn.exec_driver_sql(
-        "SELECT id, status, kind FROM machine WHERE id::text = %(machine_id)s FOR UPDATE",
+        "SELECT id, status, kind, power_w FROM machine WHERE id::text = %(machine_id)s FOR UPDATE",
         {"machine_id": body.machine_id},
     ).first()
     refusal = _machine_refusal(machine, body, request_id)
@@ -233,7 +241,7 @@ def _book_with_lock(conn: Connection, user_id: str, body: CycleCreate, request_i
         return _busy(body.machine_id, request_id)
 
     row = conn.exec_driver_sql(INSERT_CYCLE.format(conflict=""),
-                               _insert_params(user_id, machine.id, body)).first()
+                               _insert_params(user_id, machine, body)).first()
     conn.exec_driver_sql("UPDATE machine SET status = 'reserved' WHERE id = %(id)s", {"id": machine.id})
     return _created(row)
 
@@ -242,7 +250,7 @@ def _book_conditional(conn: Connection, user_id: str, body: CycleCreate, request
     """Спосіб 2 (Д2.2): атомарний умовний запис без блокування машини. Перевірка «немає
     активного циклу» і вставка - одна інструкція: арбітр - унікальний частковий індекс."""
     machine = conn.exec_driver_sql(
-        "SELECT id, status, kind FROM machine WHERE id::text = %(machine_id)s",
+        "SELECT id, status, kind, power_w FROM machine WHERE id::text = %(machine_id)s",
         {"machine_id": body.machine_id},
     ).first()
     refusal = _machine_refusal(machine, body, request_id)
@@ -252,7 +260,7 @@ def _book_conditional(conn: Connection, user_id: str, body: CycleCreate, request
     conn.exec_driver_sql(EXPIRE_HELD, {"machine_id": machine.id})
     row = conn.exec_driver_sql(
         INSERT_CYCLE.format(conflict="ON CONFLICT (machine_id) WHERE status IN ('held', 'running') DO NOTHING"),
-        _insert_params(user_id, machine.id, body),
+        _insert_params(user_id, machine, body),
     ).first()
     if row is None:
         return _busy(body.machine_id, request_id)
@@ -290,10 +298,17 @@ def create_cycle(
         if stored is not None:
             return _reply(stored, replayed=True)  # повтор: та сама відповідь, без другого ефекту
 
+        # Після ключа: повтор уже виконаного бронювання не залежить від прапорця.
+        require_available(body.program)
+
         book = _book_conditional if BOOKING_MODE == "conditional" else _book_with_lock
         try:
             result = book(conn, user_id, body, request_id)
-        except IntegrityError:
+        except IntegrityError as exc:
+            # ЛР6: лише порушення унікальності означає «машину зайнято». Інше обмеження (наприклад,
+            # NOT NULL після міграції 018) - помилка сервера, і ховати її за 409 не можна.
+            if not isinstance(exc.orig, UniqueViolation):
+                raise
             # Запасний захист: унікальний індекс uq_machine_active_cycle (О1.2). Транзакцію
             # перервано, тож відмову фіксуємо разом із ключем у новій транзакції.
             conn.rollback()
@@ -314,6 +329,8 @@ def create_cycle(
                     "user_id": str(user_id),
                     "machine_id": result.body["machine_id"],
                     "program": result.body["program"],
+                    "duration_min": result.body["duration_min"],
+                    "power_w": result.body["power_w"],
                 },
             )
 
@@ -392,21 +409,23 @@ def change_program(
 ):
     """Перевірка версії й запис - ОДНА інструкція UPDATE ... WHERE version = <If-Match>.
     Порівняння в коді («прочитати версію, порівняти, записати») повернуло б гонку."""
+    require_available(body.program)
     version = _parse_if_match(if_match)
     program = PROGRAMS[body.program]
 
     row = conn.exec_driver_sql(
         f"""UPDATE cycle AS c
             SET program = %(program)s, duration_min = %(duration_min)s,
-                price_kopecks = %(price_kopecks)s, version = c.version + 1
+                price_kopecks = %(price_kopecks)s, version = c.version + 1,
+                program_power_w = LEAST(%(power_w)s::int, m.power_w)  -- NULL ігнорується
             FROM machine AS m
             WHERE c.id::text = %(cycle_id)s AND c.user_id = %(user_id)s::bigint
               AND c.version = %(version)s AND c.status = 'held' AND c.expires_at > now() AND NOT c.start_pending
               AND m.id = c.machine_id AND m.kind = %(kind)s
-            RETURNING {", ".join("c." + col.strip() for col in _COLUMNS.split(","))}""",
+            RETURNING {_columns("c")}""",
         {"cycle_id": cycle_id, "user_id": user_id, "version": version, "program": body.program,
          "kind": program["kind"], "duration_min": program["duration_min"],
-         "price_kopecks": program["price_kopecks"]},
+         "price_kopecks": program["price_kopecks"], "power_w": program["power_w"]},
     ).first()
 
     if row is not None:

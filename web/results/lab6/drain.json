@@ -1,0 +1,139 @@
+{
+  "at": "2026-12-24T12:15:13+00:00",
+  "server": {
+    "stop_s": 9.6,
+    "exit_code": "0",
+    "probes": [
+      {
+        "at_s": 0.0,
+        "ready": 200,
+        "health": 200
+      },
+      {
+        "at_s": 0.5,
+        "ready": 200,
+        "health": 200
+      },
+      {
+        "at_s": 1.0,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 1.5,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 2.0,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 2.4,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 2.9,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 3.4,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 3.9,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 4.4,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 4.9,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 5.4,
+        "ready": 503,
+        "health": 200
+      },
+      {
+        "at_s": 5.9,
+        "ready": "немає з'єднання",
+        "health": "немає з'єднання"
+      },
+      {
+        "at_s": 6.4,
+        "ready": "немає з'єднання",
+        "health": "немає з'єднання"
+      },
+      {
+        "at_s": 6.9,
+        "ready": "немає з'єднання",
+        "health": "немає з'єднання"
+      },
+      {
+        "at_s": 7.3,
+        "ready": "немає з'єднання",
+        "health": "немає з'єднання"
+      },
+      {
+        "at_s": 7.8,
+        "ready": "немає з'єднання",
+        "health": "немає з'єднання"
+      }
+    ],
+    "slow_request": {
+      "status": 201,
+      "finished_at_s": 6.4
+    },
+    "inflight_when_listener_closed": 1
+  },
+  "websocket": {
+    "clients": 12,
+    "closed": 6,
+    "codes": {
+      "1012": 6
+    },
+    "closed_at_s": [
+      0.85,
+      0.87,
+      1.17,
+      1.48,
+      1.52,
+      2.63
+    ],
+    "reconnect_max_s": 2.0
+  },
+  "consumer": {
+    "stop_s": 5.5,
+    "states_after_stop": [
+      "succeeded",
+      "pending"
+    ],
+    "group_after_stop": [
+      "laundry-cycle-start-handler domain-events   0          2               5               3               -               -               -",
+      "laundry-cycle-start-handler domain-events   1          12              12              0               -               -               -",
+      "laundry-cycle-start-handler domain-events   2          2               2               0               -               -               -"
+    ]
+  },
+  "checks": {
+    "/ready відповідає 503, поки /health ще 200": true,
+    "після закриття сокета нових з'єднань немає": true,
+    "розпочатий запит завершився 201 уже після закриття сокета": true,
+    "WebSocket закрито лише кодом 1012": true,
+    "WebSocket закриваються поступово": true,
+    "код виходу 0, без SIGKILL": true,
+    "обробник завершив розпочату операцію до виходу": true,
+    "нову операцію після сигналу не взято": true,
+    "по одному зовнішньому ефекту на операцію": true,
+    "по одному сповіщенню на операцію": true
+  }
+}

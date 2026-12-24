@@ -15,6 +15,6 @@ COPY backend ./web/backend
 
 EXPOSE 8000
 # Власний журнал JSON пише middleware (О1.6), тому стандартний access log uvicorn вимкнено.
-# Д5.5. Heartbeat WebSocket: ping кожні 10 с,
-# очікування pong — 5 с, proxy_read_timeout nginx — 60 с.
-CMD ["uvicorn", "web.backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--ws", "websockets", "--ws-ping-interval", "10", "--ws-ping-timeout", "5"]
+# О6.3. Форма масиву: SIGTERM отримує сам процес Python, а не оболонка. Параметри uvicorn,
+# зокрема heartbeat WebSocket (Д5.5), - у web/backend/server.py.
+CMD ["python", "-m", "web.backend.server"]

@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-24T12:25:05+00:00",
+  "good": {
+    "decision": "promote",
+    "decided_s": 12.7,
+    "requests": 2100,
+    "broken_connections": {},
+    "canary": {
+      "ok": 114
+    },
+    "stable": {
+      "ok": 1986
+    },
+    "canary_percent": 5.4,
+    "canary_requests_after_stop": 0
+  },
+  "bad": {
+    "decision": "stop",
+    "decided_s": 4.1,
+    "requests": 1050,
+    "broken_connections": {},
+    "canary": {
+      "errors": 14,
+      "ok": 53
+    },
+    "stable": {
+      "ok": 983
+    },
+    "canary_percent": 6.4,
+    "canary_requests_after_stop": 0
+  },
+  "rule": "після 50 запитів канарки: помилок понад 1 % - stop",
+  "checks": {
+    "справна канарка: трафік іде на обидві версії, помилок немає": true,
+    "зіпсовану канарку зупинено автоматично": true,
+    "після зупинки канарка не отримує запитів": true,
+    "основні екземпляри не постраждали": true,
+    "перемикання маршруту не розриває запитів": true
+  }
+}

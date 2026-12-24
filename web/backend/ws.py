@@ -1,11 +1,14 @@
 import asyncio
+import random
+import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import db
-from .jsonlog import INSTANCE
+from . import db, drain
+from .jsonlog import INSTANCE, log
 from .ws_tickets import consume_ws_ticket
 from .ws_connections import register, unregister
 
@@ -38,6 +41,14 @@ def session_is_active(session: dict) -> bool:
 
 @router.websocket("/v1/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    # О6.3. Шлюз завершується: відмова до використання квитка, тому nginx може передати те саме
+    # підключення іншому шлюзу.
+    if drain.draining():
+        await websocket.send_denial_response(
+            JSONResponse({"status": "not_ready", "reason": "draining"}, status_code=503)
+        )
+        return
+
     # О5.1. Перевірка дозволеного походження.
     origin = websocket.headers.get("origin")
 
@@ -81,7 +92,22 @@ async def websocket_endpoint(websocket: WebSocket):
             "instance": INSTANCE,
         })
 
+        close_at = None  # О6.3: коли закрити це з'єднання під час завершення шлюзу
+
         while True:
+            timeout = SESSION_CHECK_INTERVAL
+
+            if drain.draining():
+                if close_at is None:
+                    close_at = time.monotonic() + random.uniform(0, drain.WS_CLOSE_WINDOW_S)
+
+                timeout = min(timeout, close_at - time.monotonic())
+
+                if timeout <= 0:
+                    await websocket.close(code=1012, reason="Service restart")
+                    log("ws.closed_for_restart", user_id=user_id)
+                    return
+
             active = await run_in_threadpool(
                 session_is_active, session
             )
@@ -95,7 +121,7 @@ async def websocket_endpoint(websocket: WebSocket):
 
             done, _ = await asyncio.wait(
                 [receive_task, notification_task],
-                timeout=SESSION_CHECK_INTERVAL,
+                timeout=timeout,
                 return_when=asyncio.FIRST_COMPLETED,
             )
 

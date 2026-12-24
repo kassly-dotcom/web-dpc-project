@@ -20,6 +20,7 @@ import uuid
 from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import RequestResponseEndpoint
 
+from . import drain
 from .jsonlog import INSTANCE, log
 from .problems import problem_response
 
@@ -64,6 +65,9 @@ async def observe(request: Request, call_next: RequestResponseEndpoint) -> Respo
 
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Instance"] = INSTANCE
+    if drain.draining():
+        # О6.3. Наступний запит nginx має надіслати новим з'єднанням, а не в те, що зникне.
+        response.headers["Connection"] = "close"
     return response
 
 
