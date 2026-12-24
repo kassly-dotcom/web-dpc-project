@@ -11,7 +11,8 @@ Where each lab plugs in (item numbers of the guide):
   TODO (O4.2)       POST /v1/reports/main/refresh calls the given Spark runner (RUNNER_URL)
   O5.1-O5.5         GET /v1/panel (windows of spark/jobs/stream.py in PostgreSQL), GET /v1/panel/batch
                     and POST /v1/panel/batch/refresh (spark/jobs/panel_batch.py) - panel.py
-  TODO (O6.x)       GET /v1/coordinator, /v1/history; coordinators are separate processes
+  O6.1-O6.3         GET /v1/coordinator, POST /v1/coordinator/generations, POST /v1/permits, GET /v1/history,
+                    GET /v1/history/check - coordination.py; coordinators are separate processes (coordinator/)
 Protect your /v1 routers with `dependencies=[Depends(auth.require_token)]`.
 """
 
@@ -22,7 +23,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import compute, config, cycle_starts, db, metrics, middleware, parallel, problems, resource, service, timing
-from . import panel, reports
+from . import coordination, panel, reports
 from .jsonlog import log
 from .workers import WorkerPool
 
@@ -80,6 +81,7 @@ app.include_router(cycle_starts.router)
 app.include_router(reports.router)
 app.include_router(compute.router)  # ЛР2
 app.include_router(panel.router)  # ЛР5
+app.include_router(coordination.router)  # ЛР6
 if config.EXECUTION == "ray":
     app.include_router(ray_tasks.router)
 
