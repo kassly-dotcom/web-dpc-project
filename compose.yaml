@@ -250,6 +250,7 @@ services:
   outbox-publisher:
     build: ./web
     command: ["python", "-m", "web.backend.publisher"]
+    stop_grace_period: 30s   # О6.3: завершити розпочату порцію
     environment:
       INSTANCE: outbox-publisher
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
@@ -269,6 +270,7 @@ services:
   notification-publisher:
     build: ./web
     command: [ "python", "-m", "web.backend.notification_publisher" ]
+    stop_grace_period: 30s   # О6.3: завершити розпочату порцію
     environment:
       INSTANCE: notification-publisher
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
@@ -304,6 +306,7 @@ services:
   cycle-consumer:
     build: ./web
     command: ["python", "-m", "web.backend.consumer"]
+    stop_grace_period: 40s   # О6.3: довше за один зовнішній виклик (8 с) із записом результату
     environment:
       INSTANCE: cycle-consumer
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web

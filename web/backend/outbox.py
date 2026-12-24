@@ -3,6 +3,8 @@
 import json
 from uuid import uuid4
 
+from .event_format import SCHEMA_VERSION
+
 
 def add_event(
     conn,
@@ -24,7 +26,7 @@ def add_event(
             event_type,
             str(entity_id),
             entity_version,
-            json.dumps(payload),
+            json.dumps({"schema_version": SCHEMA_VERSION, **payload}),
         ),
     )
 

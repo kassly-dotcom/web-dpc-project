@@ -22,6 +22,11 @@ web:
     - Д4.2   # контракт AsyncAPI 3.0
     - Д4.3   # наскрізна траса HTTP, Kafka та обробника
     - Д4.4   # повторні спроби, карантин і повторне оброблення
+    - О6.2   # запити й події попередньої версії: web/tests/test_compat.py
+    - О6.4   # оновлення app-a, app-b під навантаженням: web/tools/lab6.py rolling
+    - Д6.1   # docs/web/adr-001-program-power.md
+    - Д6.2   # канарка: web/nginx/routing/canary.conf, web/tools/lab6.py canary
+    - Д6.3   # сервіс прапорців flags: web/backend/flags_server.py
   services:
     app-a: app-a
     app-b: app-b

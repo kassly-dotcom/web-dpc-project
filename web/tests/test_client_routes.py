@@ -20,7 +20,8 @@ if TEST_DB:
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 SCHEMA_FILES = ["001_create_schema.sql", "003_cycle_list_index.sql", "004_idempotency_key.sql",
                 "005_rate_limit.sql", "006_more_programs.sql"]
-AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql", "010_async_operations.sql", "011_message_quarantine.sql"]
+AUTH_MIGRATIONS = ["007_auth.sql", "008_auth_tokens.sql", "009_login_rate_limit.sql", "010_async_operations.sql", "011_message_quarantine.sql",
+                   "016_program_power_expand.sql"]
 
 TEST_DATA = """
 INSERT INTO users (id, name, role) VALUES (1, 'Olena', 'student'), (2, 'Taras', 'student');

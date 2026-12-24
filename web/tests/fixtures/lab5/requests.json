@@ -1,0 +1,1066 @@
+{
+  "version": "87bb196",
+  "requests": [
+    {
+      "name": "me",
+      "method": "GET",
+      "path": "/v1/me",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "id": "4",
+          "name": "Load 1",
+          "role": "user"
+        }
+      }
+    },
+    {
+      "name": "machines",
+      "method": "GET",
+      "path": "/v1/machines",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "items": [
+            {
+              "id": "1",
+              "floor_id": "1",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "2",
+              "floor_id": "1",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "3",
+              "floor_id": "1",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "4",
+              "floor_id": "1",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "5",
+              "floor_id": "1",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "6",
+              "floor_id": "1",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "7",
+              "floor_id": "1",
+              "kind": "dryer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "8",
+              "floor_id": "1",
+              "kind": "dryer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "9",
+              "floor_id": "1",
+              "kind": "dryer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "10",
+              "floor_id": "1",
+              "kind": "dryer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "11",
+              "floor_id": "2",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "12",
+              "floor_id": "2",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "13",
+              "floor_id": "2",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "14",
+              "floor_id": "2",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "15",
+              "floor_id": "2",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "16",
+              "floor_id": "3",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "17",
+              "floor_id": "3",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "18",
+              "floor_id": "3",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "19",
+              "floor_id": "3",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "20",
+              "floor_id": "3",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "21",
+              "floor_id": "4",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "22",
+              "floor_id": "4",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "23",
+              "floor_id": "4",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "24",
+              "floor_id": "4",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "25",
+              "floor_id": "4",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "26",
+              "floor_id": "5",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "27",
+              "floor_id": "5",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "28",
+              "floor_id": "5",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "29",
+              "floor_id": "5",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "30",
+              "floor_id": "5",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "31",
+              "floor_id": "6",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "32",
+              "floor_id": "6",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "33",
+              "floor_id": "6",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "34",
+              "floor_id": "6",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "35",
+              "floor_id": "6",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "36",
+              "floor_id": "7",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "37",
+              "floor_id": "7",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "38",
+              "floor_id": "7",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "39",
+              "floor_id": "7",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "40",
+              "floor_id": "7",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "41",
+              "floor_id": "8",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "42",
+              "floor_id": "8",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "43",
+              "floor_id": "8",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "44",
+              "floor_id": "8",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "45",
+              "floor_id": "8",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "46",
+              "floor_id": "9",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "47",
+              "floor_id": "9",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "48",
+              "floor_id": "9",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "49",
+              "floor_id": "9",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "50",
+              "floor_id": "9",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "51",
+              "floor_id": "10",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "52",
+              "floor_id": "10",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "53",
+              "floor_id": "10",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "54",
+              "floor_id": "10",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "55",
+              "floor_id": "10",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "56",
+              "floor_id": "11",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "57",
+              "floor_id": "11",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "58",
+              "floor_id": "11",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "59",
+              "floor_id": "11",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "60",
+              "floor_id": "11",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "61",
+              "floor_id": "12",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "62",
+              "floor_id": "12",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "63",
+              "floor_id": "12",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "64",
+              "floor_id": "12",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "65",
+              "floor_id": "12",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "66",
+              "floor_id": "13",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "67",
+              "floor_id": "13",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "68",
+              "floor_id": "13",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "69",
+              "floor_id": "13",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            },
+            {
+              "id": "70",
+              "floor_id": "13",
+              "kind": "washer",
+              "power_w": 2000,
+              "status": "available"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "book",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {
+        "Idempotency_Key": "compat-booking-1"
+      },
+      "body": {
+        "machine_id": "{machine}",
+        "program": "standard_wash"
+      },
+      "response": {
+        "status": 201,
+        "headers": [
+          "etag",
+          "location"
+        ],
+        "body": {
+          "id": "1",
+          "machine_id": "11",
+          "program": "standard_wash",
+          "duration_min": 60,
+          "status": "held",
+          "version": 1,
+          "price_kopecks": 5000,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:37.758817Z",
+          "expires_at": "2026-12-24T12:06:37.758817Z",
+          "started_at": null,
+          "finished_at": null
+        }
+      }
+    },
+    {
+      "name": "book again, same key",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {
+        "Idempotency_Key": "compat-booking-1"
+      },
+      "body": {
+        "machine_id": "{machine}",
+        "program": "standard_wash"
+      },
+      "response": {
+        "status": 201,
+        "headers": [
+          "etag",
+          "idempotent-replayed",
+          "location"
+        ],
+        "body": {
+          "id": "1",
+          "status": "held",
+          "program": "standard_wash",
+          "version": 1,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:37.758817Z",
+          "expires_at": "2026-12-24T12:06:37.758817Z",
+          "machine_id": "11",
+          "started_at": null,
+          "finished_at": null,
+          "duration_min": 60,
+          "price_kopecks": 5000
+        }
+      }
+    },
+    {
+      "name": "same key, other body",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {
+        "Idempotency_Key": "compat-booking-1"
+      },
+      "body": {
+        "machine_id": "{machine}",
+        "program": "quick_wash"
+      },
+      "response": {
+        "status": 422,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/idempotency-key-reused",
+          "title": "Idempotency-Key reused",
+          "status": 422,
+          "code": "idempotency_key_reused",
+          "detail": "This key was already used for a different request body",
+          "request_id": "e2c5ec8a3e2c111df79b7810d9aa2f8c"
+        }
+      }
+    },
+    {
+      "name": "machine busy",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {
+        "Idempotency_Key": "compat-booking-2"
+      },
+      "body": {
+        "machine_id": "{machine}",
+        "program": "standard_wash"
+      },
+      "response": {
+        "status": 409,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/machine-busy",
+          "title": "Machine is busy",
+          "status": 409,
+          "code": "machine_busy",
+          "detail": "Machine 11 already has an active cycle",
+          "request_id": "3aa069fb3bc270850921b4322143c97c"
+        }
+      }
+    },
+    {
+      "name": "no key",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {},
+      "body": {
+        "machine_id": "{machine}",
+        "program": "standard_wash"
+      },
+      "response": {
+        "status": 400,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/idempotency-key-required",
+          "title": "Idempotency-Key is required",
+          "status": 400,
+          "code": "idempotency_key_required",
+          "detail": "Send the same Idempotency-Key in every attempt of one booking",
+          "request_id": "83cef93020eadbc7068a4856ebaa8699"
+        }
+      }
+    },
+    {
+      "name": "unknown program",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {
+        "Idempotency_Key": "compat-booking-3"
+      },
+      "body": {
+        "machine_id": "{machine}",
+        "program": "turbo_wash"
+      },
+      "response": {
+        "status": 422,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/validation-error",
+          "title": "Validation error",
+          "status": 422,
+          "code": "validation_error",
+          "detail": "1 field is invalid",
+          "request_id": "19e3647939d4a2cec3e67913ca21bb4f",
+          "errors": [
+            {
+              "field": "body.program",
+              "message": "Input should be 'standard_wash', 'quick_wash', 'standard_dry' or 'quick_dry'"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one cycle",
+      "method": "GET",
+      "path": "/v1/cycles/{cycle}",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [
+          "etag"
+        ],
+        "body": {
+          "id": "1",
+          "machine_id": "11",
+          "program": "standard_wash",
+          "duration_min": 60,
+          "status": "held",
+          "version": 1,
+          "price_kopecks": 5000,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:37.758817Z",
+          "expires_at": "2026-12-24T12:06:37.758817Z",
+          "started_at": null,
+          "finished_at": null
+        }
+      }
+    },
+    {
+      "name": "my cycles",
+      "method": "GET",
+      "path": "/v1/cycles?limit=2",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "items": [
+            {
+              "id": "1",
+              "machine_id": "11",
+              "program": "standard_wash",
+              "duration_min": 60,
+              "status": "held",
+              "version": 1,
+              "price_kopecks": 5000,
+              "currency": "UAH",
+              "created_at": "2026-12-24T11:56:37.758817Z",
+              "expires_at": "2026-12-24T12:06:37.758817Z",
+              "started_at": null,
+              "finished_at": null
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "change without version",
+      "method": "PATCH",
+      "path": "/v1/cycles/{cycle}",
+      "headers": {},
+      "body": {
+        "program": "quick_wash"
+      },
+      "response": {
+        "status": 428,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/precondition-required",
+          "title": "Precondition required",
+          "status": 428,
+          "code": "precondition_required",
+          "detail": "Send If-Match with the current ETag of the cycle",
+          "request_id": "3590a1f1f210bd4e0c82a5a5d7c1d5b4"
+        }
+      }
+    },
+    {
+      "name": "change",
+      "method": "PATCH",
+      "path": "/v1/cycles/{cycle}",
+      "headers": {
+        "If_Match": "{etag}"
+      },
+      "body": {
+        "program": "quick_wash"
+      },
+      "response": {
+        "status": 200,
+        "headers": [
+          "etag"
+        ],
+        "body": {
+          "id": "1",
+          "machine_id": "11",
+          "program": "quick_wash",
+          "duration_min": 30,
+          "status": "held",
+          "version": 2,
+          "price_kopecks": 3000,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:37.758817Z",
+          "expires_at": "2026-12-24T12:06:37.758817Z",
+          "started_at": null,
+          "finished_at": null
+        }
+      }
+    },
+    {
+      "name": "change, stale version",
+      "method": "PATCH",
+      "path": "/v1/cycles/{cycle}",
+      "headers": {
+        "If_Match": "\"1\""
+      },
+      "body": {
+        "program": "standard_wash"
+      },
+      "response": {
+        "status": 412,
+        "headers": [
+          "etag"
+        ],
+        "body": {
+          "type": "https://laundry.example.test/problems/precondition-failed",
+          "title": "Precondition failed",
+          "status": 412,
+          "code": "precondition_failed",
+          "detail": "Cycle changed: current ETag is \"2\"",
+          "request_id": "3fab00f6e12a3683a8aae323b55205ad"
+        }
+      }
+    },
+    {
+      "name": "start",
+      "method": "POST",
+      "path": "/v1/cycles/{cycle}/starts",
+      "headers": {
+        "Idempotency_Key": "compat-start-1"
+      },
+      "body": null,
+      "response": {
+        "status": 202,
+        "headers": [
+          "location",
+          "retry-after"
+        ],
+        "body": {
+          "id": "08fda96f-f290-4eaa-a11a-ebd3c3530378",
+          "cycle_id": "1",
+          "state": "pending",
+          "version": 1,
+          "result": null,
+          "created_at": "2026-12-24T11:56:38.323926+00:00",
+          "updated_at": "2026-12-24T11:56:38.323926+00:00"
+        }
+      }
+    },
+    {
+      "name": "operation",
+      "method": "GET",
+      "path": "/v1/operations/{operation}",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "id": "08fda96f-f290-4eaa-a11a-ebd3c3530378",
+          "cycle_id": "1",
+          "state": "succeeded",
+          "version": 3,
+          "result": {
+            "outcome": "succeeded",
+            "started": true,
+            "effect_id": "179a44a5-95f6-487f-a6ef-b03c6a01d7bd",
+            "payment_id": "7157f0b4-b3b7-46f9-94cd-5af18782d4ce",
+            "operation_id": "08fda96f-f290-4eaa-a11a-ebd3c3530378"
+          },
+          "created_at": "2026-12-24T11:56:38.323926+00:00",
+          "updated_at": "2026-12-24T11:56:45.725045+00:00"
+        }
+      }
+    },
+    {
+      "name": "cancel running",
+      "method": "POST",
+      "path": "/v1/cycles/{cycle}/cancel",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 409,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/cycle-not-cancellable",
+          "title": "Cycle cannot be cancelled",
+          "status": 409,
+          "code": "cycle_not_cancellable",
+          "detail": "Only a held cycle can be cancelled (status: running)",
+          "request_id": "ba737c9d301bbb1ec54ef7d98856376e"
+        }
+      }
+    },
+    {
+      "name": "notifications head",
+      "method": "GET",
+      "path": "/v1/me/notifications/head",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "head": 1
+        }
+      }
+    },
+    {
+      "name": "notifications",
+      "method": "GET",
+      "path": "/v1/me/notifications?after=0&limit=10",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "items": [
+            {
+              "type": "notification",
+              "id": "1",
+              "position": 1,
+              "user_id": "4",
+              "event_id": "cd6cc91f-194b-45cc-b645-98c5dc1f6dda",
+              "event_type": "cycle.started",
+              "operation_id": "08fda96f-f290-4eaa-a11a-ebd3c3530378",
+              "payload": {
+                "outcome": "succeeded",
+                "started": true,
+                "cycle_id": "1",
+                "effect_id": "179a44a5-95f6-487f-a6ef-b03c6a01d7bd",
+                "machine_id": "11",
+                "payment_id": "7157f0b4-b3b7-46f9-94cd-5af18782d4ce",
+                "operation_id": "08fda96f-f290-4eaa-a11a-ebd3c3530378"
+              },
+              "created_at": "2026-12-24T11:56:45.725045+00:00"
+            }
+          ],
+          "next_after": 1,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "name": "book another",
+      "method": "POST",
+      "path": "/v1/cycles",
+      "headers": {
+        "Idempotency_Key": "compat-booking-4"
+      },
+      "body": {
+        "machine_id": "{machine}",
+        "program": "quick_wash"
+      },
+      "response": {
+        "status": 201,
+        "headers": [
+          "etag",
+          "location"
+        ],
+        "body": {
+          "id": "2",
+          "machine_id": "16",
+          "program": "quick_wash",
+          "duration_min": 30,
+          "status": "held",
+          "version": 1,
+          "price_kopecks": 3000,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:46.328287Z",
+          "expires_at": "2026-12-24T12:06:46.328287Z",
+          "started_at": null,
+          "finished_at": null
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "method": "POST",
+      "path": "/v1/cycles/{cycle}/cancel",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [
+          "etag"
+        ],
+        "body": {
+          "id": "2",
+          "machine_id": "16",
+          "program": "quick_wash",
+          "duration_min": 30,
+          "status": "cancelled",
+          "version": 2,
+          "price_kopecks": 3000,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:46.328287Z",
+          "expires_at": "2026-12-24T12:06:46.328287Z",
+          "started_at": null,
+          "finished_at": null
+        }
+      }
+    },
+    {
+      "name": "cancel again",
+      "method": "POST",
+      "path": "/v1/cycles/{cycle}/cancel",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [
+          "etag"
+        ],
+        "body": {
+          "id": "2",
+          "machine_id": "16",
+          "program": "quick_wash",
+          "duration_min": 30,
+          "status": "cancelled",
+          "version": 2,
+          "price_kopecks": 3000,
+          "currency": "UAH",
+          "created_at": "2026-12-24T11:56:46.328287Z",
+          "expires_at": "2026-12-24T12:06:46.328287Z",
+          "started_at": null,
+          "finished_at": null
+        }
+      }
+    },
+    {
+      "name": "logout",
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 200,
+        "headers": [],
+        "body": {
+          "message": "Logged out"
+        }
+      }
+    },
+    {
+      "name": "after logout",
+      "method": "GET",
+      "path": "/v1/me",
+      "headers": {},
+      "body": null,
+      "response": {
+        "status": 401,
+        "headers": [],
+        "body": {
+          "type": "https://laundry.example.test/problems/unauthorized",
+          "title": "Unauthorized",
+          "status": 401,
+          "code": "unauthorized",
+          "request_id": "8b742842736e52a0f90546d6dfa1603a"
+        }
+      }
+    }
+  ]
+}

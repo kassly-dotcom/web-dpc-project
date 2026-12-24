@@ -1,10 +1,18 @@
 // О5.3, О5.4. WebSocket, історія сповіщень, дедуплікація та відновлення після розриву.
 
+// О6.4. Випадкова пауза перед повторним підключенням. Коли шлюз завершується (код 1012), усі його
+// клієнти розриваються майже одночасно; без випадковості вони й підключалися б разом.
+export function reconnectDelay(attempt, random = Math.random) {
+    const max = Math.min(2000 * 2 ** attempt, 15000);
+    return max / 4 + random() * max * 3 / 4;
+}
+
 export function createNotificationClient({
     api,
     baseUrl,
     onNotification,
     onStatus,
+    random = Math.random,
 }) {
     let socket = null;
     let stopped = false;
@@ -12,6 +20,7 @@ export function createNotificationClient({
     let reconnectTimer = null;
     let syncTimer = null;
     let connectTimer = null;
+    let attempts = 0;
 
     function stop() {
         stopped = true;
@@ -37,7 +46,8 @@ export function createNotificationClient({
         onStatus("З'єднання втрачено. Повторне підключення...", false);
 
         clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(connect, 2000);
+        reconnectTimer = setTimeout(connect, reconnectDelay(attempts, random));
+        attempts += 1;
     }
 
     async function connect() {
@@ -166,6 +176,7 @@ export function createNotificationClient({
                     if (subscribed) return;
 
                     subscribed = true;
+                    attempts = 0;
                     clearTimeout(connectTimer);
 
                     onStatus(

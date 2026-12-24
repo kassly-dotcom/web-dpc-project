@@ -1,0 +1,62 @@
+{
+  "version": "87bb196",
+  "events": [
+    {
+      "specversion": "1.0",
+      "id": "2cdb7be2-2cb0-49a1-ae8e-5fffe4b3deda",
+      "source": "urn:laundry:web",
+      "type": "cycle.held",
+      "subject": "1",
+      "time": "2026-12-24T11:56:37.758817Z",
+      "datacontenttype": "application/json",
+      "entityversion": 1,
+      "data": {
+        "program": "standard_wash",
+        "user_id": "4",
+        "cycle_id": "1",
+        "machine_id": "11"
+      }
+    },
+    {
+      "specversion": "1.0",
+      "id": "cd6cc91f-194b-45cc-b645-98c5dc1f6dda",
+      "source": "urn:laundry:web",
+      "type": "cycle.start_requested",
+      "subject": "1",
+      "time": "2026-12-24T11:56:38.323926Z",
+      "datacontenttype": "application/json",
+      "entityversion": 3,
+      "data": {
+        "power_w": 2000,
+        "program": "quick_wash",
+        "user_id": "4",
+        "cycle_id": "1",
+        "floor_id": "2",
+        "machine_id": "11",
+        "request_id": "870b0609bd5f6fc7b95213918ae94a54",
+        "duration_min": 30,
+        "operation_id": "08fda96f-f290-4eaa-a11a-ebd3c3530378",
+        "price_kopecks": 3000
+      },
+      "requestid": "870b0609bd5f6fc7b95213918ae94a54"
+    },
+    {
+      "specversion": "1.0",
+      "id": "ab2831e9-fee2-4b7b-9dad-f4bb91edd3b5",
+      "source": "urn:laundry:web",
+      "type": "cycle.started",
+      "subject": "1",
+      "time": "2026-12-24T11:56:45.725045Z",
+      "datacontenttype": "application/json",
+      "entityversion": 4,
+      "data": {
+        "outcome": "succeeded",
+        "started": true,
+        "cycle_id": "1",
+        "effect_id": "179a44a5-95f6-487f-a6ef-b03c6a01d7bd",
+        "payment_id": "7157f0b4-b3b7-46f9-94cd-5af18782d4ce",
+        "operation_id": "08fda96f-f290-4eaa-a11a-ebd3c3530378"
+      }
+    }
+  ]
+}

@@ -13,7 +13,8 @@ def finish_due_cycles(batch_size=20):
         rows = conn.exec_driver_sql(
             """
             SELECT c.id, c.user_id, c.machine_id,
-                   m.floor_id, m.power_w,
+                   m.floor_id,
+                   coalesce(c.program_power_w, m.power_w) AS power_w,
                    o.id AS operation_id
             FROM cycle c
             JOIN machine m ON m.id = c.machine_id

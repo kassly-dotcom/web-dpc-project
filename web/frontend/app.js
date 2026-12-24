@@ -2,7 +2,7 @@
 // помилки у форматі Problem Details і читання всіх сторінок списку (О1.5).
 
 import {
-    createApi, DEFAULT_API, describeProblem, NetworkError, Problem, PROGRAM_FOR_KIND, PROGRAMS_FOR_KIND,
+    createApi, DEFAULT_API, describeProblem, NetworkError, Problem, PROGRAM_FOR_KIND, BASIC_PROGRAMS,
     UnknownResultError, newKey,
 } from "./api.js";
 
@@ -390,15 +390,39 @@ function cycleActions(c) {
     if (c.status !== "held") return previousKey ? start : "";
     if (activeStarts.has(slot)) return start;
     const kind = c.program.endsWith("_dry") ? "dryer" : "washer";
-    const other = PROGRAMS_FOR_KIND[kind].find((p) => p !== c.program);
-    const change = el("button", {type: "button", className: "secondary", textContent: `→ ${other}`});
-    change.onclick = () => withButton(change, () => changeProgram(c, other));
+    const others = programs.filter((p) => p.kind === kind && p.id !== c.program);
+    const changes = others.flatMap((p) => {
+        const change = el("button", {type: "button", className: "secondary", textContent: `→ ${p.id}`});
+        change.onclick = () => withButton(change, () => changeProgram(c, p.id));
+        return [change, " "];
+    });
     const stop = el("button", {type: "button", className: "secondary", textContent: "Скасувати"});
     stop.onclick = () => withButton(stop, () => cancel(c));
-    return el("span", {}, start, " ", change, " ", stop);
+    return el("span", {}, start, " ", ...changes, stop);
+}
+
+// О6.1. Вибір програми будується за відповіддю сервера.
+let programs = BASIC_PROGRAMS;
+
+function programLabel(p) {
+    const work = p.kind === "dryer" ? "сушіння" : "прання";
+    const power = p.power_w ? `, ${p.power_w} Вт` : "";
+    return `${p.id} — ${work}, ${p.duration_min} хв${power}, ${fmtMoney(p.price_kopecks, p.currency)}`;
+}
+
+async function loadPrograms() {
+    programs = await api().listPrograms();
+    const select = $("book-form").elements.program;
+    const chosen = select.value;
+    select.replaceChildren(
+        ...programs.map((p) => el("option", {value: p.id, textContent: programLabel(p)})),
+        el("option", {value: "turbo_wash", textContent: "turbo_wash — немає в контракті (422)"}),
+    );
+    if ([...select.options].some((option) => option.value === chosen)) select.value = chosen;
 }
 
 async function loadMachines() {
+    await loadPrograms();
     const machines = await api().listMachines();
     const rows = machines.map((m) => {
         const button = el("button", {type: "button", textContent: "Забронювати"});
@@ -420,7 +444,8 @@ async function loadCycles() {
     });
     info.textContent = `Прочитано ${pages} стор. по ${limit}: усього ${items.length} циклів.`;
     $("cycles").tBodies[0].replaceChildren(...items.map((c) => el("tr", {},
-        el("td", {}, c.id), el("td", {}, c.machine_id), el("td", {}, c.program), el("td", {}, badge(c.status)),
+        el("td", {}, c.id), el("td", {}, c.machine_id),
+        el("td", {}, c.power_w ? `${c.program}, ${c.power_w} Вт` : c.program), el("td", {}, badge(c.status)),
         el("td", {}, fmtMoney(c.price_kopecks, c.currency)), el("td", {}, fmtTime(c.created_at)),
         el("td", {}, fmtTime(c.expires_at)), el("td", {}, cycleActions(c)),
     )));

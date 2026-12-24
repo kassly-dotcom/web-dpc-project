@@ -13,6 +13,7 @@ from sqlalchemy import Connection
 
 from .auth import current_user_id
 from .db import get_connection
+from .event_format import SCHEMA_VERSION
 from .idempotency import require_key
 from .problems import ProblemError
 from .ratelimit import limit_writes
@@ -121,7 +122,8 @@ def start_cycle(
     # Перевірка власника та блокування циклу.
     cycle = conn.exec_driver_sql(
         """
-        SELECT c.*, m.floor_id, m.power_w,
+        SELECT c.*, m.floor_id,
+               coalesce(c.program_power_w, m.power_w) AS power_w,
                m.status AS machine_status,
                f.timezone
         FROM cycle c
@@ -246,6 +248,7 @@ def start_cycle(
     ).scalar_one()
 
     payload = {
+        "schema_version": SCHEMA_VERSION,
         "operation_id": operation_id,
         "cycle_id": str(cycle.id),
         "user_id": user_id,
