@@ -1,0 +1,111 @@
+{
+ "experiment": "recovery",
+ "runs": [
+  {
+   "name": "crash-170836",
+   "scenario": "normal",
+   "watermark_s": 60,
+   "dedup": true,
+   "fault": "after-write",
+   "speed": 10,
+   "sent": 721,
+   "distinct_events": 720,
+   "duplicates_sent": 0,
+   "late_sent": 0,
+   "late_over_watermark": 0,
+   "counted_events": 720,
+   "dropped_events": 0,
+   "dropped_share": 0.0,
+   "windows": 20,
+   "reference_windows": 20,
+   "mismatches": [],
+   "latency_s": {
+    "median": 9.525285482406616,
+    "max": 27.093369960784912
+   },
+   "stream": {
+    "name": "crash-170836",
+    "watermark_s": 60,
+    "dedup": true,
+    "last_batch_id": 25,
+    "watermark": "2026-10-12T08:08:50.000Z",
+    "input_rows": 721,
+    "dropped_events": 0,
+    "written_batches": 8,
+    "replayed_batches": 1
+   },
+   "stream_starts": 2,
+   "replayed_batches_log": [
+    {
+     "ts": "2026-12-21T17:09:32.953038+00:00",
+     "event": "stream.batch_replayed",
+     "stream": "crash-170836",
+     "batch_id": 12,
+     "rows": 2,
+     "replays": 1
+    }
+   ],
+   "tick": {
+    "event_id": "tick-1791792780000",
+    "floor_id": 0,
+    "machine_id": 0,
+    "power_w": 0,
+    "event_time": "2026-10-12T08:13:00.000Z"
+   },
+   "vs_baseline": []
+  },
+  {
+   "name": "kill-171013",
+   "scenario": "normal",
+   "watermark_s": 60,
+   "dedup": true,
+   "fault": "kill",
+   "speed": 10,
+   "sent": 721,
+   "distinct_events": 720,
+   "duplicates_sent": 0,
+   "late_sent": 0,
+   "late_over_watermark": 0,
+   "counted_events": 720,
+   "dropped_events": 0,
+   "dropped_share": 0.0,
+   "windows": 20,
+   "reference_windows": 20,
+   "mismatches": [],
+   "latency_s": {
+    "median": 11.154208779335022,
+    "max": 28.583040714263916
+   },
+   "stream": {
+    "name": "kill-171013",
+    "watermark_s": 60,
+    "dedup": true,
+    "last_batch_id": 24,
+    "watermark": "2026-10-12T08:08:50.000Z",
+    "input_rows": 721,
+    "dropped_events": 0,
+    "written_batches": 7,
+    "replayed_batches": 0
+   },
+   "stream_starts": 2,
+   "replayed_batches_log": [],
+   "tick": {
+    "event_id": "tick-1791792780000",
+    "floor_id": 0,
+    "machine_id": 0,
+    "power_w": 0,
+    "event_time": "2026-10-12T08:13:00.000Z"
+   },
+   "vs_baseline": []
+  }
+ ],
+ "checks": {
+  "crash_restarted_from_checkpoint": true,
+  "crash_batch_replayed_and_skipped": true,
+  "kill_restarted": true,
+  "equal_to_no_fault_run": true,
+  "equal_to_reference": true,
+  "one_row_per_window": true
+ },
+ "passed": true
+}

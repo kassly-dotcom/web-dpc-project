@@ -25,7 +25,8 @@ CLIENT_ORIGIN = os.environ.get("CLIENT_ORIGIN", "http://localhost:8083")
 RAY_ADDRESS = os.environ.get("RAY_ADDRESS", "ray://localhost:10001")
 RUNNER_URL = os.environ.get("RUNNER_URL", "http://localhost:8000")
 KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9095")
-EVENTS_TOPIC = os.environ.get("EVENTS_TOPIC", "events")
+EVENTS_TOPIC = os.environ.get("EVENTS_TOPIC", "machine-telemetry")  # lab 5, card C27
+PANEL_DATA_DIR = os.environ.get("PANEL_DATA_DIR", "/data/lr5")  # lab 5: results of panel_batch.py
 ETCD_URL = os.environ.get("ETCD_URL", "http://localhost:2379")
 
 # experiment modes: what each value changes is yours to write

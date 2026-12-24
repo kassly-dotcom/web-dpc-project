@@ -44,8 +44,11 @@ dpc:
     - Д4.2   # Broadcast Join та Shuffle Join
     - Д4.3   # атомарна публікація звіту
     - Д4.4   # вплив кількості partitions
+    - О5.1   # дублі подій і їх усунення в межах допустимого запізнення
+    - О5.3   # вплив допустимого запізнення (10 с і 90 с)
   services:
     api: api
+    stream: stream
   load_s: 10
   # О1.4: приклад normal у receiver подає запуск на поверх 1, тож і стан читаємо поверху 1
   resource:
@@ -77,3 +80,13 @@ dpc:
       - dorm
       - hour
     tolerance: 1.0e-9
+
+  # ЛР5: вікна /v1/panel і /v1/panel/batch порівнюються за поверхом і початком вікна
+  panel:
+    field: windows
+    keys:
+      - floor_id
+      - window_start
+    ignore_fields:
+      - batch_id
+      - written_at

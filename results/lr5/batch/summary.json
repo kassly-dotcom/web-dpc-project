@@ -1,0 +1,61 @@
+{
+ "experiment": "batch",
+ "run": {
+  "name": "batch-171256",
+  "scenario": "duplicates",
+  "watermark_s": 60,
+  "dedup": true,
+  "fault": null,
+  "speed": 10,
+  "sent": 762,
+  "distinct_events": 720,
+  "duplicates_sent": 41,
+  "late_sent": 0,
+  "late_over_watermark": 0,
+  "counted_events": 720,
+  "dropped_events": 0,
+  "dropped_share": 0.0,
+  "windows": 20,
+  "reference_windows": 20,
+  "mismatches": [],
+  "latency_s": {
+   "median": 9.452869415283203,
+   "max": 27.169544219970703
+  },
+  "stream": {
+   "name": "batch-171256",
+   "watermark_s": 60,
+   "dedup": true,
+   "last_batch_id": 32,
+   "watermark": "2026-10-12T08:08:50.000Z",
+   "input_rows": 762,
+   "dropped_events": 0,
+   "written_batches": 9,
+   "replayed_batches": 0
+  },
+  "stream_starts": 1,
+  "replayed_batches_log": [],
+  "tick": {
+   "event_id": "tick-1791792780000",
+   "floor_id": 0,
+   "machine_id": 0,
+   "power_w": 0,
+   "event_time": "2026-10-12T08:13:00.000Z"
+  }
+ },
+ "batch": {
+  "topic": "machine-telemetry",
+  "dedup": "on",
+  "input_events": 762,
+  "distinct_events": 721,
+  "computed_at": "2026-12-21T17:14:51.335193+00:00",
+  "seconds": 15.72
+ },
+ "differences": [],
+ "checks": {
+  "stream_equals_reference": true,
+  "batch_equals_stream": true,
+  "same_keys_and_windows": true
+ },
+ "passed": true
+}
