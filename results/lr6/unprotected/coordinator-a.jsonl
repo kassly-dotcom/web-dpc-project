@@ -1,0 +1,11 @@
+{"time": "2026-12-24T10:30:14.058+00:00", "instance": "coordinator-a", "event": "coordinator.stopped"}
+{"time": "2026-12-24T10:30:24.051+00:00", "instance": "coordinator-a", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T10:30:24.156+00:00", "instance": "coordinator-a", "event": "role.acquired", "generation": 130, "lease": "7587899785133453489", "waited_s": 0.098}
+{"time": "2026-12-24T10:30:24.620+00:00", "instance": "coordinator-a", "event": "generation.registered", "generation": 130, "previous": null}
+{"time": "2026-12-24T10:30:41.448+00:00", "instance": "coordinator-a", "event": "permit.decided", "generation": 130, "cycle_id": 401, "floor_id": 4, "power_w": 2000, "free_w": 4000}
+{"time": "2026-12-24T10:30:41.857+00:00", "instance": "coordinator-a", "event": "permit.granted", "generation": 130, "cycle_id": 401, "seq": 65, "repeated": false}
+{"time": "2026-12-24T10:30:43.192+00:00", "instance": "coordinator-a", "event": "permit.decided", "generation": 130, "cycle_id": 402, "floor_id": 4, "power_w": 2000, "free_w": 2000}
+{"time": "2026-12-24T10:30:43.752+00:00", "instance": "coordinator-a", "event": "fault.hit", "place": "hold_before_permit", "hold_s": 3.0}
+{"time": "2026-12-24T10:30:54.602+00:00", "instance": "coordinator-a", "event": "role.lost", "generation": 130, "reason": "lease-expired", "since_last_renew_s": 11.108}
+{"time": "2026-12-24T10:30:55.601+00:00", "instance": "coordinator-a", "event": "permit.granted", "generation": 130, "cycle_id": 402, "seq": 68, "repeated": false}
+{"time": "2026-12-24T10:31:03.367+00:00", "instance": "coordinator-a", "event": "etcd.unreachable", "error": "timed out"}

@@ -1,0 +1,194 @@
+{
+  "experiment": "unprotected",
+  "fencing": false,
+  "floor_id": 4,
+  "lease_ttl_s": 5,
+  "pause_s": 10.48,
+  "new_owner_after_s": 4.83,
+  "cycles": {
+    "C1": 401,
+    "C2": 402,
+    "C3": 403
+  },
+  "old_generation": 130,
+  "new_generation": 132,
+  "old_owner_write": {
+    "seq": 68,
+    "at": "2026-12-24T10:30:55.445Z",
+    "op": "permit",
+    "owner": "coordinator-a",
+    "generation": 130,
+    "current_generation": 132,
+    "cycle_id": 402,
+    "floor_id": 4,
+    "power_w": 2000,
+    "accepted": true,
+    "reason": null,
+    "fencing": false
+  },
+  "new_owner_registration": {
+    "seq": 66,
+    "at": "2026-12-24T10:30:48.709Z",
+    "op": "register",
+    "owner": "coordinator-b",
+    "generation": 132,
+    "current_generation": 130,
+    "cycle_id": null,
+    "floor_id": null,
+    "power_w": null,
+    "accepted": true,
+    "reason": null,
+    "fencing": false
+  },
+  "floor": {
+    "floor_id": 4,
+    "limit_w": 4000,
+    "permitted_w": 6000,
+    "free_w": -2000,
+    "invariant_ok": false
+  },
+  "history_check": {
+    "role": "floor-balancer",
+    "fencing": false,
+    "ok": false,
+    "invariant_ok": false,
+    "stale_accepted": [
+      {
+        "seq": 68,
+        "owner": "coordinator-a",
+        "generation": 130,
+        "registered_generation": 132,
+        "registered_seq": 66,
+        "cycle_id": 402,
+        "floor_id": 4
+      }
+    ],
+    "floors_over_limit": [
+      {
+        "floor_id": 4,
+        "limit_w": 4000,
+        "permitted_w": 6000,
+        "free_w": -2000,
+        "invariant_ok": false
+      }
+    ],
+    "operations": 5,
+    "accepted_permits": 3,
+    "rejected_permits": 0,
+    "generations": [
+      130,
+      132
+    ],
+    "floors": [
+      {
+        "floor_id": 1,
+        "limit_w": 10000,
+        "permitted_w": 0,
+        "free_w": 10000,
+        "invariant_ok": true
+      },
+      {
+        "floor_id": 2,
+        "limit_w": 4000,
+        "permitted_w": 0,
+        "free_w": 4000,
+        "invariant_ok": true
+      },
+      {
+        "floor_id": 3,
+        "limit_w": 1000000000,
+        "permitted_w": 0,
+        "free_w": 1000000000,
+        "invariant_ok": true
+      },
+      {
+        "floor_id": 4,
+        "limit_w": 4000,
+        "permitted_w": 6000,
+        "free_w": -2000,
+        "invariant_ok": false
+      }
+    ]
+  },
+  "history": [
+    {
+      "seq": 64,
+      "at": "2026-12-24T10:30:24.452Z",
+      "op": "register",
+      "owner": "coordinator-a",
+      "generation": 130,
+      "current_generation": null,
+      "cycle_id": null,
+      "floor_id": null,
+      "power_w": null,
+      "accepted": true,
+      "reason": null,
+      "fencing": false
+    },
+    {
+      "seq": 65,
+      "at": "2026-12-24T10:30:41.844Z",
+      "op": "permit",
+      "owner": "coordinator-a",
+      "generation": 130,
+      "current_generation": 130,
+      "cycle_id": 401,
+      "floor_id": 4,
+      "power_w": 2000,
+      "accepted": true,
+      "reason": null,
+      "fencing": false
+    },
+    {
+      "seq": 66,
+      "at": "2026-12-24T10:30:48.709Z",
+      "op": "register",
+      "owner": "coordinator-b",
+      "generation": 132,
+      "current_generation": 130,
+      "cycle_id": null,
+      "floor_id": null,
+      "power_w": null,
+      "accepted": true,
+      "reason": null,
+      "fencing": false
+    },
+    {
+      "seq": 67,
+      "at": "2026-12-24T10:30:49.245Z",
+      "op": "permit",
+      "owner": "coordinator-b",
+      "generation": 132,
+      "current_generation": 132,
+      "cycle_id": 403,
+      "floor_id": 4,
+      "power_w": 2000,
+      "accepted": true,
+      "reason": null,
+      "fencing": false
+    },
+    {
+      "seq": 68,
+      "at": "2026-12-24T10:30:55.445Z",
+      "op": "permit",
+      "owner": "coordinator-a",
+      "generation": 130,
+      "current_generation": 132,
+      "cycle_id": 402,
+      "floor_id": 4,
+      "power_w": 2000,
+      "accepted": true,
+      "reason": null,
+      "fencing": false
+    }
+  ],
+  "checks": {
+    "pause_longer_than_ttl": true,
+    "new_generation_greater": true,
+    "registered_before_old_write": true,
+    "old_owner_write_accepted_without_fencing": true,
+    "invariant_violated": true,
+    "history_check_finds_it": true
+  },
+  "passed": true
+}

@@ -1,0 +1,21 @@
+{"time": "2026-12-24T11:10:44.104+00:00", "instance": "coordinator-b", "event": "coordinator.stopped"}
+{"time": "2026-12-24T11:10:55.156+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T11:11:00.875+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 220, "lease": "7587899785133459913", "waited_s": 5.713}
+{"time": "2026-12-24T11:11:01.396+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 220, "previous": 218}
+{"time": "2026-12-24T11:11:10.566+00:00", "instance": "coordinator-b", "event": "role.lost", "generation": 220, "reason": "shutdown"}
+{"time": "2026-12-24T11:11:10.634+00:00", "instance": "coordinator-b", "event": "coordinator.stopped"}
+{"time": "2026-12-24T11:11:31.691+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T11:11:33.518+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 224, "lease": "7587899785133459939", "waited_s": 1.826}
+{"time": "2026-12-24T11:11:33.586+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 224, "previous": 222}
+{"time": "2026-12-24T11:11:40.356+00:00", "instance": "coordinator-b", "event": "role.lost", "generation": 224, "reason": "shutdown"}
+{"time": "2026-12-24T11:11:40.376+00:00", "instance": "coordinator-b", "event": "coordinator.stopped"}
+{"time": "2026-12-24T11:11:45.158+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T11:11:47.103+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 228, "lease": "7587899785133459970", "waited_s": 1.946}
+{"time": "2026-12-24T11:11:47.182+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 228, "previous": 226}
+{"time": "2026-12-24T11:12:16.561+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T11:12:20.664+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 232, "lease": "7587899785133460087", "waited_s": 4.101}
+{"time": "2026-12-24T11:12:20.777+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 232, "previous": 230}
+{"time": "2026-12-24T11:12:39.633+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}
+{"time": "2026-12-24T11:12:46.128+00:00", "instance": "coordinator-b", "event": "role.acquired", "generation": 236, "lease": "7587899785133460278", "waited_s": 6.495}
+{"time": "2026-12-24T11:12:46.230+00:00", "instance": "coordinator-b", "event": "generation.registered", "generation": 236, "previous": 234}
+{"time": "2026-12-24T11:13:08.350+00:00", "instance": "coordinator-b", "event": "coordinator.started", "lease_ttl_s": 5, "key": "/roles/floor-balancer"}

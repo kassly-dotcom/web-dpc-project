@@ -1,0 +1,176 @@
+{
+  "experiment": "pause",
+  "fencing": true,
+  "floor_id": 2,
+  "lease_ttl_s": 5,
+  "pause_s": 9.46,
+  "new_owner_after_s": 4.46,
+  "cycles": {
+    "C1": 201,
+    "C2": 202,
+    "C3": 203
+  },
+  "old_generation": 126,
+  "new_generation": 128,
+  "old_owner_write": {
+    "seq": 63,
+    "at": "2026-12-24T10:29:45.899Z",
+    "op": "permit",
+    "owner": "coordinator-a",
+    "generation": 126,
+    "current_generation": 128,
+    "cycle_id": 202,
+    "floor_id": 2,
+    "power_w": 2000,
+    "accepted": false,
+    "reason": "stale-generation",
+    "fencing": true
+  },
+  "new_owner_registration": {
+    "seq": 61,
+    "at": "2026-12-24T10:29:40.676Z",
+    "op": "register",
+    "owner": "coordinator-b",
+    "generation": 128,
+    "current_generation": 126,
+    "cycle_id": null,
+    "floor_id": null,
+    "power_w": null,
+    "accepted": true,
+    "reason": null,
+    "fencing": true
+  },
+  "floor": {
+    "floor_id": 2,
+    "limit_w": 4000,
+    "permitted_w": 4000,
+    "free_w": 0,
+    "invariant_ok": true
+  },
+  "history_check": {
+    "role": "floor-balancer",
+    "fencing": true,
+    "ok": true,
+    "invariant_ok": true,
+    "stale_accepted": [],
+    "floors_over_limit": [],
+    "operations": 5,
+    "accepted_permits": 2,
+    "rejected_permits": 1,
+    "generations": [
+      126,
+      128
+    ],
+    "floors": [
+      {
+        "floor_id": 1,
+        "limit_w": 10000,
+        "permitted_w": 0,
+        "free_w": 10000,
+        "invariant_ok": true
+      },
+      {
+        "floor_id": 2,
+        "limit_w": 4000,
+        "permitted_w": 4000,
+        "free_w": 0,
+        "invariant_ok": true
+      },
+      {
+        "floor_id": 3,
+        "limit_w": 1000000000,
+        "permitted_w": 0,
+        "free_w": 1000000000,
+        "invariant_ok": true
+      },
+      {
+        "floor_id": 4,
+        "limit_w": 4000,
+        "permitted_w": 0,
+        "free_w": 4000,
+        "invariant_ok": true
+      }
+    ]
+  },
+  "history": [
+    {
+      "seq": 59,
+      "at": "2026-12-24T10:29:19.170Z",
+      "op": "register",
+      "owner": "coordinator-a",
+      "generation": 126,
+      "current_generation": null,
+      "cycle_id": null,
+      "floor_id": null,
+      "power_w": null,
+      "accepted": true,
+      "reason": null,
+      "fencing": true
+    },
+    {
+      "seq": 60,
+      "at": "2026-12-24T10:29:34.087Z",
+      "op": "permit",
+      "owner": "coordinator-a",
+      "generation": 126,
+      "current_generation": 126,
+      "cycle_id": 201,
+      "floor_id": 2,
+      "power_w": 2000,
+      "accepted": true,
+      "reason": null,
+      "fencing": true
+    },
+    {
+      "seq": 61,
+      "at": "2026-12-24T10:29:40.676Z",
+      "op": "register",
+      "owner": "coordinator-b",
+      "generation": 128,
+      "current_generation": 126,
+      "cycle_id": null,
+      "floor_id": null,
+      "power_w": null,
+      "accepted": true,
+      "reason": null,
+      "fencing": true
+    },
+    {
+      "seq": 62,
+      "at": "2026-12-24T10:29:41.279Z",
+      "op": "permit",
+      "owner": "coordinator-b",
+      "generation": 128,
+      "current_generation": 128,
+      "cycle_id": 203,
+      "floor_id": 2,
+      "power_w": 2000,
+      "accepted": true,
+      "reason": null,
+      "fencing": true
+    },
+    {
+      "seq": 63,
+      "at": "2026-12-24T10:29:45.899Z",
+      "op": "permit",
+      "owner": "coordinator-a",
+      "generation": 126,
+      "current_generation": 128,
+      "cycle_id": 202,
+      "floor_id": 2,
+      "power_w": 2000,
+      "accepted": false,
+      "reason": "stale-generation",
+      "fencing": true
+    }
+  ],
+  "checks": {
+    "pause_longer_than_ttl": true,
+    "new_generation_greater": true,
+    "registered_before_old_write": true,
+    "old_owner_write_rejected": true,
+    "invariant_kept": true,
+    "history_check_ok": true
+  },
+  "passed": true
+}
