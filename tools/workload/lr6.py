@@ -174,7 +174,10 @@ class Lab:
         runs = []
         for mode in ("stop", "kill"):
             for i in range(self.args.repeats):
-                before = self.coordinator()
+                # перед кожним повтором - є власник із зареєстрованим поколінням (попередній перехід завершено)
+                before = self.wait("власник ролі з зареєстрованим поколінням", lambda: (
+                    (c := self.coordinator()).get("owner")
+                    and (c.get("registered") or {}).get("generation") == c.get("generation") and c), 30, 0.1)
                 old, gen = before["owner"], before["generation"]
                 since = now(back_s=1)
                 t0 = time.monotonic()
