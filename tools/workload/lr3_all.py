@@ -57,32 +57,42 @@ def sql(query):
                 "-tAc", query]).stdout.strip()
 
 
-def restart_api(delay_ms):
-    """api з умовами досліду; лічильники /metrics після перезапуску починаються з нуля."""
-    # Новий клієнт Ray (api) на Docker Desktop не завжди може підключитися до ray-head, до якого
-    # вже підключався попередній api ("Starting Ray client server failed"), тому кластер
-    # перезапускається перед кожним api.
-    say("перезапуск Ray: ray-head, потім ray-worker")
-    run(["docker", "compose", "restart", "ray-head"])
-    time.sleep(15)
-    run(["docker", "compose", "restart", "ray-worker"])
-    time.sleep(15)
-    say(f"перезапуск api: EXECUTION=ray, QUEUE_CAPACITY=10, IN_FLIGHT_LIMIT=2, RECEIVER_DELAY_MS={delay_ms}")
-    run(["docker", "compose", "up", "-d", "--force-recreate", "--no-deps", "api"],
-        env={**CONDITIONS, "RECEIVER_DELAY_MS": str(delay_ms)})
-    deadline = time.time() + 180
+def api_ready(timeout):
+    deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             status, metrics = http("GET", "/metrics")
             if status == 200 and metrics.get("ray_in_flight_limit") == 2 \
                     and metrics.get("queue_capacity") == 10:
                 time.sleep(2)
-                return
+                return True
         except (urllib.error.URLError, ConnectionError, OSError, ValueError):
             pass
         time.sleep(1)
+    return False
+
+
+def restart_api(delay_ms, attempts=3):
+    """api з умовами досліду; лічильники /metrics після перезапуску починаються з нуля.
+
+    Новий клієнт Ray (api) на Docker Desktop не завжди може підключитися до ray-head, до якого
+    вже підключався попередній api ("Starting Ray client server failed"), тому перед кожним api
+    кластер перезапускається, а невдала спроба повторюється.
+    """
+    for attempt in range(1, attempts + 1):
+        say(f"перезапуск Ray: ray-head, потім ray-worker (спроба {attempt} з {attempts})")
+        run(["docker", "compose", "restart", "ray-head"])
+        time.sleep(20)
+        run(["docker", "compose", "restart", "ray-worker"])
+        time.sleep(20)
+        say(f"перезапуск api: EXECUTION=ray, QUEUE_CAPACITY=10, IN_FLIGHT_LIMIT=2, RECEIVER_DELAY_MS={delay_ms}")
+        run(["docker", "compose", "up", "-d", "--force-recreate", "--no-deps", "api"],
+            env={**CONDITIONS, "RECEIVER_DELAY_MS": str(delay_ms)})
+        if api_ready(90):
+            return
+        say("api не підключився до Ray, пробую ще раз")
     logs = run(["docker", "compose", "logs", "--no-color", "--tail", "15", "api"], check=False).stdout
-    raise RuntimeError(f"api не піднявся з EXECUTION=ray за 180 с. Останні рядки журналу api:\n{logs}")
+    raise RuntimeError(f"api не піднявся з EXECUTION=ray за {attempts} спроби. Останні рядки журналу api:\n{logs}")
 
 
 def post_start(cycle_id, power_w=2000):
@@ -202,24 +212,39 @@ def o34():
     return all(checks.values())
 
 
+STEPS = ("o32", "d33", "o33", "o34", "d34")
+
+
 def main():
+    """Без аргументів - усі досліди; інакше лише названі, напр. `lr3_all.py d34`."""
+    steps = sys.argv[1:] or list(STEPS)
+    unknown = [step for step in steps if step not in STEPS]
+    if unknown:
+        sys.exit(f"невідомі кроки {unknown}; можливі: {' '.join(STEPS)}")
     OUT.mkdir(parents=True, exist_ok=True)
+    summary_path = OUT / "summary.json"
+    results = json.loads(summary_path.read_text(encoding="utf-8"))["results"] \
+        if summary_path.exists() and sys.argv[1:] else {}
     say("Ray: docker compose up -d ray-head ray-worker")
     run(["docker", "compose", "up", "-d", "ray-head", "ray-worker"])
-    results = {}
     try:
-        results["О3.2"] = o32()
-        results["Д3.3"] = script("lr3_idempotency.py", "d33-idempotency.txt")
-        results["О3.3"] = o33()
-        results["О3.4"] = o34()
-        for delay in (0, 1500):
-            restart_api(delay)
-            results[f"Д3.4 {delay} мс"] = script("lr3_backpressure.py", f"d34-delay-{delay}ms.txt")
+        if "o32" in steps:
+            results["О3.2"] = o32()
+        if "d33" in steps:
+            results["Д3.3"] = script("lr3_idempotency.py", "d33-idempotency.txt")
+        if "o33" in steps:
+            results["О3.3"] = o33()
+        if "o34" in steps:
+            results["О3.4"] = o34()
+        if "d34" in steps:
+            for delay in (0, 1500):
+                restart_api(delay)
+                results[f"Д3.4 {delay} мс"] = script("lr3_backpressure.py", f"d34-delay-{delay}ms.txt")
     finally:
         say("повертаю api до значень із .env")
         run(["docker", "compose", "up", "-d", "--force-recreate", "--no-deps", "api"], check=False)
-    save("summary.json", {"finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
-                          "results": results, "ok": all(results.values())})
+        save("summary.json", {"finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                              "results": results, "ok": bool(results) and all(results.values())})
     for name, ok in results.items():
         print(f"{name}: {'OK' if ok else 'FAIL'}")
     sys.exit(0 if all(results.values()) else 1)
