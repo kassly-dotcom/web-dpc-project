@@ -249,7 +249,7 @@ http://localhost:8083. Зупинка: `docker compose down` (з `-v` - разо
 
 | ЛР | Команди |
 |---|---|
-| 1 | `python3 tools/workload/o12_queue_full.py --base http://localhost:8000 --token dev-token --clients 20 --seconds 30 --run 14` |
+| 1 | О1.4: `docker compose exec -T api python - < tools/workload/o14_resource.py > results/o14-resource/summary.json`; `python3 tools/workload/o12_queue_full.py --base http://localhost:8000 --token dev-token --clients 20 --seconds 30 --run 14` |
 | 2 | `python3 tools/workload/lr2.py accuracy`, `speedup --label baseline`, `shared-sum`, `cancel` |
 | 3 | `.venv-lr3/bin/python tools/workload/lr3_all.py` - див. розділ ЛР3 |
 | 4 | `tools/workload/lr4_experiments.py`, `tools/workload/lr4_failure.py` - див. розділ ЛР4 |
@@ -1765,7 +1765,7 @@ docker compose exec flags python -m web.backend.flags_server set program_power o
 |---|---|---|
 | О1.1. Приймання запитів і стани | [api/app/cycle_starts.py](api/app/cycle_starts.py) — HTTP-маршрути та керування станами; [migrations/001_cycle_starts.sql](migrations/001_cycle_starts.sql) — таблиці PostgreSQL | [Тести](api/tests/test_cycle_starts.py): 14 пройдено. Перевірено HTTP 202, GET-маршрути, переходи станів та оброблення помилок. `done` і `rejected` підтверджено з PostgreSQL. |
 | О1.2. Обмежена черга й перевантаження | [api/app/admission.py](api/app/admission.py): `asyncio.Queue(maxsize=QUEUE_CAPACITY)`, бронювання місця однією дією, 429 з `Retry-After`; використання в маршруті - [api/app/cycle_starts.py](api/app/cycle_starts.py) | [Тести](api/tests/test_admission.py) без бази. Дослід «Заповнена черга» ([розділ 7](#7-досліди)): місткість 50 не перевищена, усі 600 відповідей 429 мають `Retry-After`, відхилені запити не записані в базу, p95 `/health` - 7,8 мс. Файли в [results/o12-queue-full/](results/o12-queue-full/) |
-| О1.4. Синхронізований доступ до спільного ресурсу | [api/app/resource.py](api/app/resource.py): `start_cycle()` і `release_cycle()`, режими `unprotected` і `locked` (`pg_advisory_xact_lock` для машини, `SELECT FOR UPDATE` для поверху) | [Тести](api/tests/test_resource.py) на окремих даних PostgreSQL: без синхронізації відтворено подвійне бронювання машини й перевищення ліміту потужності, із синхронізацією інваріанти збережено; оплата виконується поза критичною секцією |
+| О1.4. Синхронізований доступ до спільного ресурсу | [api/app/resource.py](api/app/resource.py): `start_cycle()` і `release_cycle()`, режими `unprotected` і `locked` (`pg_advisory_xact_lock` для машини, `SELECT FOR UPDATE` для поверху) | [Тести](api/tests/test_resource.py) на окремих даних PostgreSQL: без синхронізації відтворено подвійне бронювання машини й перевищення ліміту потужності, із синхронізацією інваріанти збережено; оплата виконується поза критичною секцією. Дослід: без синхронізації порушення у 20 з 20 раундів, із синхронізацією - у 0 з 20, [summary.json](results/o14-resource/summary.json) |
 
 
 ##### О1.1. Приймання запитів і стани
@@ -1887,6 +1887,39 @@ python -m pytest api/tests -q
 - оброблення запиту для невідомого циклу.
 
 Результат тестування: 42 тести пройшли успішно (42 passed).
+
+Дослід порівняння режимів: [tools/workload/o14_resource.py](tools/workload/o14_resource.py). У кожному
+раунді 10 запитів одночасно викликають `start_cycle()` на окремому тестовому поверсі 90 (перед раундом
+очищується, після досліду видаляється). Сценарій «машина» - 10 запитів на одну машину, сценарій
+«поверх» - 10 запитів по 1000 Вт на різні машини при ліміті поверху 4000 Вт. По 20 раундів на
+кожний режим і сценарій.
+
+| Показник | `unprotected` | `locked` |
+|---|---:|---:|
+| Машина: раундів із порушенням | 20 з 20 | 0 з 20 |
+| Машина: прийнято запитів у раунді (мін-макс) | 8-10 | 1-1 |
+| Машина: активних циклів на одній машині (макс.) | 10 | 1 |
+| Поверх: раундів із порушенням | 20 з 20 | 0 з 20 |
+| Поверх: прийнято запитів у раунді (мін-макс) | 10-10 | 4-4 |
+| Поверх: зайнята потужність при ліміті 4000 Вт (макс.) | 10000 Вт | 4000 Вт |
+| Час раунду, медіана / макс., мс (машина) | 77,9 / 139,3 | 5,1 / 8,4 |
+| Час раунду, медіана / макс., мс (поверх) | 63,3 / 88,2 | 13,0 / 52,6 |
+
+Без синхронізації всі запити читають однаковий стан (машина вільна, `used_w = 0`), тому кожний
+вирішує, що ресурс доступний, і на машині одночасно опиняється до 10 циклів, а потужність поверху
+перевищує ліміт у 2,5 раза. Із синхронізацією `pg_advisory_xact_lock` і `SELECT FOR UPDATE`
+серіалізують перевірку й зміну: машину отримує рівно один запит, на поверх - рівно 4 запити по 1000 Вт.
+Час у режимі `unprotected` більший лише через штучне вікно 50 мс (`_UNPROTECTED_RACE_WINDOW_S`), яким
+відтворюється гонка; самі блокування додають мілісекунди.
+
+Запуск (стенд піднято, `docker compose up -d`):
+
+```bash
+mkdir -p results/o14-resource
+docker compose exec -T api python - < tools/workload/o14_resource.py > results/o14-resource/summary.json
+```
+
+Свідчення: [results/o14-resource/summary.json](results/o14-resource/summary.json).
 
 
 #### ЛР2. Паралельний чисельний розрахунок
@@ -3033,7 +3066,7 @@ docker compose exec app-a rm -f /faults/after_commit_before_response
 |---|---|
 | Катерина Сорокіна | Організаційна робота, планування завдань та підготовка проєкту, Web: ЛР1: О1.1, О1.2, ЛР3: О3.1-О3.4, Д3.1, Д3.3, ЛР5: О5.1-О5.4, Д5.4-Д5.7; DPC: ЛР1: О1.1, ЛР3: О3.1-О3.4, Д3.3, Д3.4|
 | Єлизавета Щирова | Web О1.3, О1.5; Web ЛР2: О2.1-О2.4, Д2.1, Д2.2, Д2.4-Д2.7 і всі досліди ЛР2; Web ЛР6: О6.1-О6.4, Д6.1-Д6.3 і всі досліди ЛР6; DPC О1.3, О1.5 |
-| Марія Коростильова | Web О1.6, О1.7 (і Д1.2: клієнт на JavaScript); DPC О1.2, дослід «Заповнена черга»; DPC ЛР2: О2.1-О2.4, Д2.4, Д2.6 і всі досліди ЛР2; DPC ЛР5: О5.1-О5.5 і всі досліди ЛР5; DPC ЛР6: О6.1-О6.3 і всі досліди ЛР6; DPC ЛР3: сценарій усіх дослідів `lr3_all.py` і результати в `results/lr3` |
+| Марія Коростильова | Web О1.6, О1.7 (і Д1.2: клієнт на JavaScript); DPC О1.2, дослід «Заповнена черга»; DPC ЛР2: О2.1-О2.4, Д2.4, Д2.6 і всі досліди ЛР2; DPC ЛР5: О5.1-О5.5 і всі досліди ЛР5; DPC ЛР6: О6.1-О6.3 і всі досліди ЛР6; DPC ЛР3: сценарій усіх дослідів `lr3_all.py` і результати в `results/lr3`; DPC О1.4: дослід порівняння режимів `o14_resource.py` |
 | Ангеліна Болібок | Web: ЛР1: О1.4, ЛР4: О4.1-О4.5, Д4.1-Д4.4; DPC: ЛР1: О1.4, ЛР4: О4.1-О4.5, Д4.1-Д4.4 |
 
 ### Використані бібліотеки
