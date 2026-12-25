@@ -49,7 +49,7 @@ services:
     environment: &app-env
       INSTANCE: app-a
       # О3.1, Д3.1. Спільний секрет JWT для обох екземплярів.
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_SECRET: ${JWT_SECRET:-local-stand-only-jwt-secret-change-me-0123456789}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-30}
       DATABASE_URL: postgresql+psycopg://app:app@web-postgres:5432/laundry_web
       # О5.2. Kafka-канал сповіщень.
