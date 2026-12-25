@@ -37,10 +37,29 @@ DRYERS = [7, 8, 9, 10]
 
 # ---------- HTTP і база ----------
 
+# ЛР3: X-User-Id більше не діє, тож користувач входить із демопаролем (007_auth.sql).
+LOGINS = {"1": ("Student 1", "Student123!"), "2": ("Student 2", "Student456!"), "3": ("Commandant", "Staff123!")}
+_tokens = {}
+_login_lock = threading.Lock()
+
+
+def token(user):
+    with _login_lock:
+        if user not in _tokens:
+            name, password = LOGINS[user]
+            req = urllib.request.Request(BASE + "/v1/auth/login", method="POST",
+                                         data=json.dumps({"name": name, "password": password}).encode(),
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=15) as reply:
+                _tokens[user] = json.load(reply)["access_token"]
+        return _tokens[user]
+
+
 def call(method, path, user="1", body=None, headers=None, timeout=15):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, method=method)
-    req.add_header("X-User-Id", str(user))
+    if path != "/health":
+        req.add_header("Authorization", f"Bearer {token(str(user))}")
     if data is not None:
         req.add_header("Content-Type", "application/json")
     for name, value in (headers or {}).items():
@@ -84,6 +103,7 @@ def reset():
     """Початковий стан демоданих: жодного активного циклу, усі машини вільні, лічильники порожні."""
     sql("UPDATE cycle SET status = 'cancelled', version = version + 1 WHERE status IN ('held', 'running');"
         "UPDATE machine SET status = 'available' WHERE status <> 'out_of_service';"
+        "UPDATE floor SET used_w = 0;"
         "DELETE FROM rate_limit_window;")
 
 
