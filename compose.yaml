@@ -6,8 +6,10 @@
 include:
   - web/compose.yaml
 
+# Один образ - один сервіс, що його збирає (api, spark-master, coordinator-a). Решта беруть готовий:
+# якщо той самий образ паралельно збирають кілька сервісів, перший запуск падає з "already exists".
 x-api: &api
-  build: ./api
+  pull_policy: never
   image: project-dpc-api:${APP_TAG:-dev}
   environment: &api-env
     DATABASE_URL: postgresql://app:app@postgres:5432/app
@@ -41,9 +43,7 @@ x-ray-node: &ray-node
     - ray-head
 
 x-spark: &spark
-  build:
-    context: .
-    dockerfile: spark/Dockerfile
+  pull_policy: never
   image: project-dpc-spark:${APP_TAG:-dev}
   environment:
     SPARK_CONF_DIR: /opt/spark-conf
@@ -73,7 +73,7 @@ x-spark-worker: &spark-worker
     - spark-master
 
 x-coordinator: &coordinator
-  build: ./coordinator
+  pull_policy: never
   image: project-dpc-coordinator:${APP_TAG:-dev}
   environment: &coordinator-env
     ETCD_URL: http://etcd:2379
@@ -102,7 +102,8 @@ services:
     healthcheck:
       test:
         - "CMD-SHELL"
-        - "pg_isready -U app"
+        # -h: тимчасовий сервер першої ініціалізації слухає лише сокет, а не TCP.
+        - "pg_isready -h 127.0.0.1 -U app"
       interval: 2s
       retries: 30
   migrate:
@@ -123,6 +124,8 @@ services:
 
   api:
     <<: *api
+    build: ./api
+    pull_policy: missing
     environment:
       <<: *api-env
       INSTANCE: api
@@ -181,6 +184,10 @@ services:
 
   spark-master:
     <<: *spark
+    build:
+      context: .
+      dockerfile: spark/Dockerfile
+    pull_policy: missing
     command:
       - "spark-class"
       - "org.apache.spark.deploy.master.Master"
@@ -376,6 +383,8 @@ services:
       - "${ETCD_PORT:-2379}:2379"
   coordinator-a:
     <<: *coordinator
+    build: ./coordinator
+    pull_policy: missing
     environment:
       <<: *coordinator-env
       INSTANCE: coordinator-a
