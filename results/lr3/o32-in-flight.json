@@ -1,0 +1,21 @@
+{
+  "requests": 10,
+  "http": {
+    "202": 10
+  },
+  "final_states": {
+    "done": 10
+  },
+  "ray_in_flight_limit": 2,
+  "ray_in_flight_peak": 2,
+  "queue_max_depth": 8,
+  "queue_length_after": 0,
+  "ray_in_flight_after": 0,
+  "checks": {
+    "all_accepted": true,
+    "all_done": true,
+    "peak_within_limit": true,
+    "queue_empty_after": true
+  },
+  "ok": true
+}

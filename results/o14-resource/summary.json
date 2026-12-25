@@ -1,0 +1,58 @@
+{
+  "conditions": {
+    "rounds": 20,
+    "concurrent_requests": 10,
+    "power_w": 1000,
+    "floor_limit_w": 4000,
+    "test_floor": 90
+  },
+  "unprotected": {
+    "machine": {
+      "rounds": 20,
+      "rounds_violated": 20,
+      "granted_min": 8,
+      "granted_max": 10,
+      "time_ms_median": 77.9,
+      "time_ms_max": 139.3,
+      "active_per_machine_max": 10
+    },
+    "floor": {
+      "rounds": 20,
+      "rounds_violated": 20,
+      "granted_min": 10,
+      "granted_max": 10,
+      "time_ms_median": 63.3,
+      "time_ms_max": 88.2,
+      "used_w_max": 10000,
+      "limit_w": 4000
+    }
+  },
+  "locked": {
+    "machine": {
+      "rounds": 20,
+      "rounds_violated": 0,
+      "granted_min": 1,
+      "granted_max": 1,
+      "time_ms_median": 5.1,
+      "time_ms_max": 8.4,
+      "active_per_machine_max": 1
+    },
+    "floor": {
+      "rounds": 20,
+      "rounds_violated": 0,
+      "granted_min": 4,
+      "granted_max": 4,
+      "time_ms_median": 13.0,
+      "time_ms_max": 52.6,
+      "used_w_max": 4000,
+      "limit_w": 4000
+    }
+  },
+  "checks": {
+    "unprotected_machine_violated": true,
+    "unprotected_floor_violated": true,
+    "locked_machine_kept": true,
+    "locked_floor_kept": true
+  },
+  "ok": true
+}

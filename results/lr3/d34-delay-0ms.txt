@@ -1,0 +1,9 @@
+HTTP responses: {202: 60}
+Final states: {'done': 60}
+Throughput: 3.71 jobs/s
+P95 execution: 1707.251 ms
+429 share: 0.0 %
+Queue peak: 6
+Ray peak: 2
+Ray limit: 2
+D3.4: PASSED
