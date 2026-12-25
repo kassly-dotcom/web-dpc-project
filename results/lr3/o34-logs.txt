@@ -1,0 +1,8 @@
+api-1  | [36m(process_cycle pid=642)[0m {"time": "2026-12-25T16:43:39.394+00:00", "instance": "ray-head", "event": "ray.task.started", "cycle_id": "lr3-o34-1798217018"}
+api-1  | {"time": "2026-12-25T16:43:39.693+00:00", "instance": "api", "event": "effect.received", "cycle_id": "lr3-o34-1798217018", "decision": "done"}
+api-1  | [36m(process_cycle pid=642)[0m {"time": "2026-12-25T16:43:39.694+00:00", "instance": "ray-head", "event": "fault.hit", "place": "after_effect_before_ack"}
+api-1  | [36m(process_cycle pid=701)[0m {"time": "2026-12-25T16:43:40.848+00:00", "instance": "ray-head", "event": "ray.task.started", "cycle_id": "lr3-o34-1798217018"}
+api-1  | {"time": "2026-12-25T16:43:41.119+00:00", "instance": "api", "event": "effect.replayed", "cycle_id": "lr3-o34-1798217018", "decision": "done"}
+api-1  | {"time": "2026-12-25T16:43:41.120+00:00", "instance": "api", "event": "effect.received", "cycle_id": "lr3-o34-1798217018", "decision": "done"}
+api-1  | {"time": "2026-12-25T16:43:41.127+00:00", "instance": "api", "event": "cycle_start.finished", "worker": 1, "id": "319", "cycle_id": "lr3-o34-1798217018", "state": "done", "queue_wait_ms": 4.6, "processing_ms": 1963.1, "delivery_wait_ms": null, "service_ms": 1967.7}
+api-1  | [36m(process_cycle pid=701)[0m {"time": "2026-12-25T16:43:41.121+00:00", "instance": "ray-head", "event": "ray.task.finished", "cycle_id": "lr3-o34-1798217018", "node_id": "35da1e65f8618982aeeed1efda32ee3f50a4bbd471d9003d32b465ae"}

@@ -1,0 +1,6 @@
+cycle_id: ad6a879a-b7a5-4c17-9f32-1c8fa203e241
+{"time": "2026-12-25T16:42:59.307+00:00", "instance": "api", "event": "effect.replayed", "cycle_id": "ad6a879a-b7a5-4c17-9f32-1c8fa203e241", "decision": "done"}
+{"time": "2026-12-25T16:42:59.308+00:00", "instance": "api", "event": "effect.replayed", "cycle_id": "ad6a879a-b7a5-4c17-9f32-1c8fa203e241", "decision": "done"}
+Before: {'used_w': 634000, 'limit_w': 1000000000, 'effects': 1, 'allocations': 1}
+After:  {'used_w': 634000, 'limit_w': 1000000000, 'effects': 1, 'allocations': 1}
+O3.3: PASSED

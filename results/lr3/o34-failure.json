@@ -1,0 +1,20 @@
+{
+  "cycle_id": "lr3-o34-1798217018",
+  "http": 202,
+  "final_state": "done",
+  "floor3_used_w_before": 634000,
+  "floor3_used_w_after": 636000,
+  "effects": 1,
+  "allocations": 1,
+  "checks": {
+    "accepted": true,
+    "fault_hit_logged": true,
+    "effect_replayed_or_recovered": true,
+    "final_done": true,
+    "one_effect": true,
+    "one_allocation": true,
+    "power_added_once": true,
+    "fault_file_taken": true
+  },
+  "ok": true
+}
