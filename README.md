@@ -226,6 +226,39 @@ docker compose up -d --build
 Токен DPC - `dev-token`. Клієнт: `python -m http.server 8083 --directory web/frontend`, далі
 http://localhost:8083. Зупинка: `docker compose down` (з `-v` - разом із даними).
 
+#### Порти й досліди DPC
+
+Якщо порт уже зайнятий на комп'ютері, його змінюють у `.env` (`cp .env.example .env`, далі змінити
+значення; без `.env` діють ті самі типові значення):
+
+| Змінна | Типово | Що на цьому порту |
+|---|---|---|
+| `API_PORT` | 8000 | API DPC (`/health`, `/metrics`, `/v1/...`) |
+| `POSTGRES_PORT` | 5433 | PostgreSQL DPC |
+| `KAFKA_HOST_PORT` | 9095 | Kafka для сценаріїв на комп'ютері |
+| `KAFKA_UI_PORT` | 8185 | Kafka UI |
+| `RAY_DASHBOARD_PORT` | 8265 | Ray Dashboard |
+| `SPARK_MASTER_UI_PORT`, `SPARK_JOB_UI_PORT`, `SPARK_STREAM_UI_PORT`, `SPARK_HISTORY_PORT` | 8280, 4040, 4041, 18080 | Spark: майстер, пакетна задача, потік ЛР5, історія |
+| `ETCD_PORT` | 2379 | etcd (ЛР6) |
+| `PROMETHEUS_PORT`, `GRAFANA_PORT` | 9091, 3001 | Метрики й панелі |
+| `WEB_PORT` | 8080 | nginx Web |
+
+Сценарії дослідів DPC запускаються на комп'ютері, коли стенд працює. Для них потрібен Python 3.11+, для
+ЛР5 - ще [uv](https://docs.astral.sh/uv/) (`brew install uv` або `pip install uv`). Результати - у
+`results/<лаб>/`, опис - у розділі 7:
+
+| ЛР | Команди |
+|---|---|
+| 1 | `python3 tools/workload/o12_queue_full.py --base http://localhost:8000 --token dev-token --clients 20 --seconds 30 --run 14` |
+| 2 | `python3 tools/workload/lr2.py accuracy`, `speedup --label baseline`, `shared-sum`, `cancel` |
+| 3 | сценарії `tools/workload/lr3_*.py` - див. розділ ЛР3 |
+| 4 | `tools/workload/lr4_experiments.py`, `tools/workload/lr4_failure.py` - див. розділ ЛР4 |
+| 5 | `uv run tools/workload/lr5.py base`, `duplicates`, `lateness`, `recovery`, `batch` |
+| 6 | `python3 tools/workload/lr6.py all` (або `failover`, `pause`, `unprotected`, `check`) |
+
+Для однієї лабораторної не обов'язково запускати все, наприклад ЛР6:
+`docker compose up -d postgres migrate api etcd coordinator-a coordinator-b`.
+
 ### Запуск лише Web (О1.6)
 
 Потрібні Docker 24+ і Docker Compose v2, близько 1 ГБ вільної пам'яті,
@@ -2560,7 +2593,7 @@ docker compose logs stream | grep -E 'stream.fault|stream.batch_replayed'
 
 ##### Перевірка ЛР5
 
-Стенд (із кореня, macOS, `.env` не використовується):
+Стенд (із кореня; з `.env`, скопійованим із `.env.example`, або без нього - значення ЛР5 однакові):
 
 ```bash
 export JWT_SECRET="$(openssl rand -hex 32)" POSTGRES_PORT=5440
