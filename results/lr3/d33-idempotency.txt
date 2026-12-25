@@ -1,0 +1,8 @@
+Concurrent responses: {200: 7, 202: 1}
+Unique request IDs: 1
+Repeated request: 200
+Changed body: 409
+Final state: done
+Power difference: 2000
+Invariant: True
+D3.3: PASSED
