@@ -59,10 +59,18 @@ def sql(query):
 
 def restart_api(delay_ms):
     """api з умовами досліду; лічильники /metrics після перезапуску починаються з нуля."""
+    # Новий клієнт Ray (api) на Docker Desktop не завжди може підключитися до ray-head, до якого
+    # вже підключався попередній api ("Starting Ray client server failed"), тому кластер
+    # перезапускається перед кожним api.
+    say("перезапуск Ray: ray-head, потім ray-worker")
+    run(["docker", "compose", "restart", "ray-head"])
+    time.sleep(15)
+    run(["docker", "compose", "restart", "ray-worker"])
+    time.sleep(15)
     say(f"перезапуск api: EXECUTION=ray, QUEUE_CAPACITY=10, IN_FLIGHT_LIMIT=2, RECEIVER_DELAY_MS={delay_ms}")
     run(["docker", "compose", "up", "-d", "--force-recreate", "--no-deps", "api"],
         env={**CONDITIONS, "RECEIVER_DELAY_MS": str(delay_ms)})
-    deadline = time.time() + 120
+    deadline = time.time() + 180
     while time.time() < deadline:
         try:
             status, metrics = http("GET", "/metrics")
@@ -73,7 +81,8 @@ def restart_api(delay_ms):
         except (urllib.error.URLError, ConnectionError, OSError, ValueError):
             pass
         time.sleep(1)
-    raise RuntimeError("api не піднявся з EXECUTION=ray за 120 с: docker compose logs --tail 50 api")
+    logs = run(["docker", "compose", "logs", "--no-color", "--tail", "15", "api"], check=False).stdout
+    raise RuntimeError(f"api не піднявся з EXECUTION=ray за 180 с. Останні рядки журналу api:\n{logs}")
 
 
 def post_start(cycle_id, power_w=2000):
