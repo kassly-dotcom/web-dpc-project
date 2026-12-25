@@ -1,0 +1,254 @@
+{
+  "items": [
+    "O1.3",
+    "O1.5"
+  ],
+  "conditions": {
+    "burst": 20,
+    "late": 10,
+    "runs": 3,
+    "read_delay_s": 1.0,
+    "payment_ms": "200-700",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 18
+  },
+  "intervals": {
+    "post_ms": "client: POST sent -> 202 body read",
+    "queue_wait_ms": "received -> started",
+    "processing_ms": "started -> finished",
+    "delivery_wait_ms": "finished -> first GET with final state",
+    "service_ms": "received -> finished"
+  },
+  "by_workers": {
+    "1": {
+      "makespan_median_s": 14.183,
+      "sample": 90,
+      "post_ms": {
+        "p50": 57.4,
+        "p95": 115.85,
+        "p99": 131.78
+      },
+      "queue_wait_ms": {
+        "p50": 6731.6,
+        "p95": 12427.6,
+        "p99": 13128.0
+      },
+      "processing_ms": {
+        "p50": 460.9,
+        "p95": 695.8,
+        "p99": 714.6
+      },
+      "delivery_wait_ms": {
+        "p50": 8036.2,
+        "p95": 14390.1,
+        "p99": 15429.3
+      },
+      "service_ms": {
+        "p50": 7197.0,
+        "p95": 12721.5,
+        "p99": 13785.9
+      }
+    },
+    "4": {
+      "makespan_median_s": 4.222,
+      "sample": 90,
+      "post_ms": {
+        "p50": 56.27,
+        "p95": 155.42,
+        "p99": 194.52
+      },
+      "queue_wait_ms": {
+        "p50": 1684.0,
+        "p95": 2566.5,
+        "p99": 2728.4
+      },
+      "processing_ms": {
+        "p50": 508.4,
+        "p95": 715.0,
+        "p99": 737.3
+      },
+      "delivery_wait_ms": {
+        "p50": 3269.8,
+        "p95": 4686.7,
+        "p99": 4926.6
+      },
+      "service_ms": {
+        "p50": 2169.0,
+        "p95": 3140.6,
+        "p99": 3325.7
+      }
+    }
+  },
+  "runs": [
+    {
+      "workers": 1,
+      "run": 1,
+      "makespan_s": 13.54,
+      "max_processing": 1,
+      "samples": 425,
+      "share_all_busy": 0.981,
+      "average_parallelism": 0.98,
+      "late_submitted_while_all_busy": 10,
+      "health_max_ms": 21.2,
+      "marks_before_reading": 0,
+      "marks_after_reading": 30,
+      "order_errors": 0,
+      "workers_in_metrics": 1
+    },
+    {
+      "workers": 1,
+      "run": 2,
+      "makespan_s": 15.023,
+      "max_processing": 1,
+      "samples": 464,
+      "share_all_busy": 0.972,
+      "average_parallelism": 0.97,
+      "late_submitted_while_all_busy": 10,
+      "health_max_ms": 36.9,
+      "marks_before_reading": 0,
+      "marks_after_reading": 30,
+      "order_errors": 0,
+      "workers_in_metrics": 1
+    },
+    {
+      "workers": 1,
+      "run": 3,
+      "makespan_s": 14.183,
+      "max_processing": 1,
+      "samples": 441,
+      "share_all_busy": 0.984,
+      "average_parallelism": 0.98,
+      "late_submitted_while_all_busy": 10,
+      "health_max_ms": 25.8,
+      "marks_before_reading": 0,
+      "marks_after_reading": 30,
+      "order_errors": 0,
+      "workers_in_metrics": 1
+    },
+    {
+      "workers": 4,
+      "run": 1,
+      "makespan_s": 4.222,
+      "max_processing": 4,
+      "samples": 113,
+      "share_all_busy": 0.832,
+      "average_parallelism": 3.62,
+      "late_submitted_while_all_busy": 10,
+      "health_max_ms": 43.3,
+      "marks_before_reading": 0,
+      "marks_after_reading": 30,
+      "order_errors": 0,
+      "workers_in_metrics": 4
+    },
+    {
+      "workers": 4,
+      "run": 2,
+      "makespan_s": 4.373,
+      "max_processing": 4,
+      "samples": 120,
+      "share_all_busy": 0.783,
+      "average_parallelism": 3.65,
+      "late_submitted_while_all_busy": 10,
+      "health_max_ms": 66.9,
+      "marks_before_reading": 0,
+      "marks_after_reading": 30,
+      "order_errors": 0,
+      "workers_in_metrics": 4
+    },
+    {
+      "workers": 4,
+      "run": 3,
+      "makespan_s": 4.099,
+      "max_processing": 4,
+      "samples": 119,
+      "share_all_busy": 0.84,
+      "average_parallelism": 3.61,
+      "late_submitted_while_all_busy": 10,
+      "health_max_ms": 38.4,
+      "marks_before_reading": 0,
+      "marks_after_reading": 30,
+      "order_errors": 0,
+      "workers_in_metrics": 4
+    }
+  ],
+  "service_metrics": {
+    "1": {
+      "sample": "last 1000 requests of this api process, per stage",
+      "order_errors": 0,
+      "queue_wait_ms": {
+        "interval": "received -> started",
+        "count": 90,
+        "p50": 6807.6,
+        "p95": 12402.3,
+        "p99": 12897.2
+      },
+      "processing_ms": {
+        "interval": "started -> finished",
+        "count": 90,
+        "p50": 463.1,
+        "p95": 691.6,
+        "p99": 709.0
+      },
+      "delivery_wait_ms": {
+        "interval": "finished -> delivered",
+        "count": 90,
+        "p50": 8215.8,
+        "p95": 14347.7,
+        "p99": 15055.0
+      },
+      "service_ms": {
+        "interval": "received -> finished",
+        "count": 90,
+        "p50": 7344.6,
+        "p95": 12669.0,
+        "p99": 13297.6
+      }
+    },
+    "4": {
+      "sample": "last 1000 requests of this api process, per stage",
+      "order_errors": 0,
+      "queue_wait_ms": {
+        "interval": "received -> started",
+        "count": 90,
+        "p50": 1691.3,
+        "p95": 2563.5,
+        "p99": 2681.3
+      },
+      "processing_ms": {
+        "interval": "started -> finished",
+        "count": 90,
+        "p50": 511.6,
+        "p95": 713.5,
+        "p99": 724.5
+      },
+      "delivery_wait_ms": {
+        "interval": "finished -> delivered",
+        "count": 90,
+        "p50": 3285.1,
+        "p95": 4684.0,
+        "p99": 4897.1
+      },
+      "service_ms": {
+        "interval": "received -> finished",
+        "count": 90,
+        "p50": 2175.1,
+        "p95": 3129.1,
+        "p99": 3283.2
+      }
+    }
+  },
+  "checks": {
+    "all_accepted_and_done": true,
+    "exactly_workers_busy": true,
+    "accepted_while_all_workers_busy": true,
+    "late_post_faster_than_shortest_payment": true,
+    "processing_not_shorter_than_payment": true,
+    "no_delivery_mark_before_get": true,
+    "one_mark_per_request_after_get": true,
+    "second_get_changes_nothing": true,
+    "delivery_wait_includes_pause": true,
+    "marks_in_order": true,
+    "metrics_sample_is_whole_run": true
+  },
+  "passed": true
+}
