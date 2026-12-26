@@ -1,7 +1,7 @@
 """Run your HTTP scenario many times and record what the client saw (Python 3.14, standard library).
 
 A scenario is your Python file with a function scenario(ctx) (example: tools/workload/
-scenario.example.py); the optional validate(bases, settings) checks the settings before the run.
+cycle_starts.py); the optional validate(bases, settings) checks the settings before the run.
 Run from the project root:
 
     uv run --no-project --python 3.14 python tools/workload/run.py tools/workload/my-scenario.py \\
@@ -13,7 +13,7 @@ Run from the project root:
 
 --rate is scenario starts per second, not HTTP requests. When all --concurrency workers are
 busy, the start is skipped (counted as skipped_starts), never queued. Results: requests.csv
-and summary.json in the new --out folder; see README-starter.md for the meaning of every field.
+and summary.json in the new --out folder.
 Exit code: 0 all scenarios passed, 1 some failed or were stopped, 2 bad settings, 130 Ctrl+C.
 """
 

@@ -42,14 +42,12 @@ docker compose run --rm stream rm -rf /data/checkpoints/stream && docker compose
 | Компонент або можливість | Налаштування чи команда |
 |---|---|
 | каркас `api`, режим `RESOURCE_MODE` | `api/app/main.py` |
-| навантаження | `python tools/load.py http://localhost:8000/v1/returns tools/body.example.json --requests 400 --concurrency 60` |
 | `/metrics`, Prometheus, Grafana «DPC project» | `metrics.gauge("queue_length", ...)`, `in_flight`, `rejected` |
 | `stop_grace_period: 120s` | `docker compose stop api` |
 | `py-spy`, таблиця прискорення | `docker compose exec api py-spy record -o /data/profile.svg --pid 1 --duration 20`; `nproc`; `python tools/bench_table.py runs.csv` |
 | Ray з образу `api`, `EXECUTION=ray`, `IN_FLIGHT_LIMIT`, `RECEIVER_DELAY_MS` | панель Ray :8265 |
 | керована відмова | [FAULTS.md](FAULTS.md) |
 | `ray-worker-extra` (ресурс `extra`) | `@ray.remote(resources={"extra": 1})` |
-| генератор історії | `uv run tools/generator/generate_history.py tools/generator/spec.example.json --out data --extend tools/generator/columns.example.py`, потім `docker compose cp ./data/. api:/data/` |
 | запускач і заготовка програми формування звіту | [spark/jobs/README.md](../spark/jobs/README.md) |
 | `SPARK_AQE`, `BROADCAST_THRESHOLD`, сервер історії Spark, метрики стадій | `python tools/spark_stages.py http://localhost:18080` |
 | втрата виконавця Spark (executor) | `docker compose kill spark-worker-1` під час звіту |
@@ -61,4 +59,3 @@ docker compose run --rm stream rm -rf /data/checkpoints/stream && docker compose
 | контрольна точка (checkpoint) у томі `data` | `docker compose kill stream && docker compose up -d stream` |
 | etcd, координатори, спостереження за роллю | `python tools/etcd_watch.py /roles/assigner`; `docker compose pause coordinator-a` |
 | режим без перевірки покоління | `FENCING=off` у `.env` |
-| стек Swarm | [configs/swarm/README.md](../configs/swarm/README.md) |
